@@ -16,7 +16,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Archivo,"Noto 
 h1,h2,h3{margin:0;font-weight:800;line-height:1.15}h2{font-size:clamp(26px,4vw,38px)}p{margin:0}
 button,select,input{font:inherit;color:inherit}
 button,select,input[type=text]{min-height:44px;border-radius:6px;border:1px solid var(--line);background:transparent;padding:0 14px}
-button{cursor:pointer;font-weight:700;white-space:nowrap}select option{color:#101a3d;background:#fff}
+button{touch-action:manipulation;cursor:pointer;font-weight:700;white-space:nowrap}select option{color:#101a3d;background:#fff}
 :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 button[aria-pressed=true],button[aria-checked=true]{background:#fff;color:var(--night);border-color:#fff}
 button.go{background:var(--brass);color:var(--night);border-color:var(--brass)}
@@ -33,14 +33,20 @@ header .top{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-co
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05}
 header p{color:var(--soft)}
 nav{display:flex;gap:18px;overflow-x:auto;padding-block:4px}nav a{flex:none;font-weight:700;padding-block:8px}
-#opts{margin-top:14px;gap:8px 20px}
+#opts{margin-top:14px;gap:8px 20px}#cfg{display:none}
+#lang{order:3}nav{margin-left:auto}
+@media(max-width:700px),(max-height:500px){header{padding-block:10px}header .top{gap:0 12px;align-items:center;flex-wrap:wrap}h1{font-size:26px}#date{font-size:14px}#lang{order:0}#lang button{padding:0 11px}nav{order:3;gap:13px;margin:0}
+ #cfg{display:block;width:100%;text-align:left;overflow:hidden;text-overflow:ellipsis}#cfg::after{content:'▾';float:right}#cfg[aria-expanded=true]::after{content:'▴'}#opts{display:none;margin-top:8px}#cfg[aria-expanded=true]+#opts{display:flex}}
+header .top{gap:10px 16px}
+@media(max-width:700px){header .top{gap:0 10px}header .top>div:first-child{flex:1 1 0}#date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}nav{width:100%}}
 .seg{display:flex}.seg button{border-radius:0;margin-left:-1px;padding:0 13px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
 </style>
 <header class="in">
  <div class="top"><div><h1>每日视奏</h1><p id="date">Alto Saxophone</p></div>
+ <div class="seg" role="group" aria-label="Language" id="lang"></div>
  <nav aria-label="页面"><a href="#today">今日</a><a href="#free">随机生成</a><a href="#pieces">曲目抽签</a><a href="#exam">考试要求</a><a href="#log">练习记录</a></nav></div>
+ <button id="cfg" aria-expanded="false" aria-controls="opts"></button>
  <div class="row" id="opts">
-  <div class="seg" role="group" aria-label="Language" id="lang"></div>
   <div class="seg" role="group" aria-label="方向" id="focus"></div>
   <div class="seg" role="group" aria-label="组别" id="grp"></div>
   <label class="row"><span>难度</span> <select id="lv"></select></label>
@@ -62,7 +68,7 @@ nav{display:flex;gap:18px;overflow-x:auto;padding-block:4px}nav a{flex:none;font
 #sheet{background:var(--paper);color:var(--night);border-radius:4px;box-shadow:0 10px 0 var(--deep)}
 #head{padding:18px 20px 4px;display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;align-items:end}
 #head h2{font-size:clamp(23px,3vw,32px)}#head p{color:#43507d;font-size:15px}
-#code{font-weight:700;border:0;background:none;padding:0;color:#1c45cf;text-decoration:underline;text-underline-offset:3px}
+#hr{display:flex;align-items:center;gap:6px 16px}#view{border-color:#a9b5dd;color:#101a3d}#code{font-weight:700;border:0;background:none;padding:0;color:#1c45cf;text-decoration:underline;text-underline-offset:3px}
 #score{padding:0 10px;min-height:300px}#score svg{display:block;max-width:100%}
 #score .on,#score .on *{fill:#e0301e!important;stroke:#e0301e}
 #tip{padding:2px 20px 14px;font-size:15px;color:#2c3763}
@@ -72,26 +78,38 @@ nav{display:flex;gap:18px;overflow-x:auto;padding-block:4px}nav a{flex:none;font
 #bpmv{min-width:3.2em;text-align:center;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
 #msg{font-weight:800;flex:1 1 100%;font-size:18px}#msg:empty{display:none}
 #rate{flex:1 1 100%}
-@media(max-width:900px){#today{grid-template-columns:minmax(0,1fr)}#list{display:flex;overflow-x:auto;gap:0;border:0}#list li{flex:none;border:1px solid var(--line);margin-right:-1px}#list button{padding:9px 12px;grid-template-columns:20px 1fr}#list i{display:none}}
-@media(max-width:560px){#head{padding-inline:14px}#score{padding:0 4px}#bar{padding:10px;gap:8px}#opt{padding:0 20px 14px;gap:6px 14px}#opt button,#opt select{border-color:#a9b5dd}#bar button{padding:0 11px}#tip,#opt{padding-inline:14px}}
+@media(max-width:900px){#today{grid-template-columns:minmax(0,1fr)}#list{display:flex;overflow-x:auto;gap:0;border:0}#list li{flex:none;border:1px solid var(--line);margin-right:-1px}#list button{padding:9px 12px;grid-template-columns:20px 1fr}#list i{display:none}#side{display:contents}#list button{padding-inline:9px}#side .row{order:3;margin:0}#today{gap:12px}#sheet{order:2}}
+@media(max-width:560px){#head{padding-inline:14px}#score{padding:0 4px}#bar{padding:10px 8px;gap:6px}#bar button{padding:0 9px}#opt{padding:0 20px 14px;gap:6px 14px}#opt button,#opt select{border-color:#a9b5dd}#bar button{padding:0 11px}#tip,#opt{padding-inline:14px}#head{padding-top:12px;flex-wrap:nowrap}#head>p{flex:none;font-size:14px}#hr{flex-direction:column;align-items:flex-end;gap:0}#hr>span>span{display:none}#head h2{font-size:21px}#bar{flex-wrap:wrap}#slow,#fast{width:44px;padding:0!important}#bpmv{min-width:2.9em;font-size:17px}}
+/* reading view: the score fills the screen while the count, demo or rating is on */
+body.foc{overflow:hidden}
+.foc #sheet{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;border-radius:0;box-shadow:none}
+.foc #score{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.foc #sv{padding-bottom:30vh}
+.foc #tip,.foc #opt,.foc #head p{display:none}.foc #head{padding-block:8px 0}.foc #head h2{font-size:19px}
+.foc #bar{border-radius:0;padding-bottom:max(10px,env(safe-area-inset-bottom))}.foc #msg{flex:1 1 180px;order:2}.foc #rate{order:3}
+#turn{display:none}@media(max-width:560px) and (orientation:portrait){#turn{display:block;padding:4px 14px 0;font-size:15px;color:#2c3763}}.foc #turn{display:none}
+/* score only */
+.foc #view{display:none}.view:not(.busy) #tempo{display:none}.view:not(.busy) #bar{padding-block:6px;justify-content:space-between;flex-wrap:nowrap}.view:not(.busy) #msg{display:none}.busy #next,.busy #back{display:none}
+@media(max-height:500px){.foc #head{display:none}.foc #bar{padding-block:6px}.foc #msg{font-size:16px}}
 </style>
 <main>
 <section class="in" id="today">
- <div id="side"><ol id="list"></ol><div class="row"><button id="again">换一套</button><span id="prog" style="color:var(--soft)"></span></div></div>
+ <div id="side"><ol id="list"></ol><div class="row"><button id="again">换一套</button><button id="printall" hidden>打印整套</button><span id="prog" style="color:var(--soft)"></span></div></div>
  <div id="sheet">
-  <div id="head"><div><h2 id="ttl">乐谱载入中</h2><p id="sub"></p></div><p>谱号 <button id="code" title="复制谱号"></button></p></div>
+  <div id="head"><div><h2 id="ttl">乐谱载入中</h2><p id="sub"></p></div><p id="hr"><button id="view">只看谱</button><span><span>谱号</span> <button id="code" title="复制谱号"></button></span></p></div>
   <div id="score"><div id="sv"></div></div>
+  <p id="turn">手机横过来，谱子更大，一行能放更多小节。</p>
   <p id="tip"></p>
   <div id="opt" class="row">
    <label><input type="checkbox" id="met" checked>节拍器</label><label id="bkl"><input type="checkbox" id="bk" checked>伴奏</label>
    <label>读谱 <select id="study"><option value="0">不倒数</option><option value="15">15 秒</option><option value="30" selected>30 秒</option><option value="60">60 秒</option></select></label>
-   <button id="star">收藏</button><button id="dl" hidden>存成图片</button>
+   <label><span>谱面</span> <select id="size"><option value="0">小</option><option value="1" selected>中</option><option value="2">大</option></select></label>
+   <button id="star">收藏</button><button id="print" hidden>打印</button><button id="dl" hidden>存成图片</button>
   </div>
   <div id="bar">
    <div id="msg" role="status"></div>
-   <div id="rate" class="row" hidden><b>这首感觉如何？</b><button data-r="hard">太难</button><button data-r="ok">刚好</button><button data-r="easy">轻松</button></div>
-   <button class="go" id="read">开始视奏</button><button id="demo">听示范</button><button id="stop" hidden>停止</button>
-   <span class="row" style="gap:4px"><button id="slow" aria-label="减速">−</button><span id="bpmv"></span><button id="fast" aria-label="加速">+</button></span>
+   <div id="rate" class="row" hidden><b>这首感觉如何？</b><button data-r="hard">太难</button><button data-r="ok">刚好</button><button data-r="easy">轻松</button><button data-r="">跳过</button></div>
+   <button class="go" id="read">开始视奏</button><button id="demo">听示范</button><button id="stop" hidden>停止</button><button id="next" hidden>下一首</button><button id="back" hidden>返回</button>
+   <span class="row" id="tempo" style="gap:4px"><button id="slow" aria-label="减速">−</button><span id="bpmv"></span><button id="fast" aria-label="加速">+</button></span>
   </div>
 
  </div>
@@ -152,6 +170,14 @@ nav{display:flex;gap:18px;overflow-x:auto;padding-block:4px}nav a{flex:none;font
  <h2>练习记录</h2><div id="cal"></div><p id="sum" style="color:var(--soft)"></p>
 </div></section>
 </main>
+<style>
+#pr{position:fixed;left:-9999px;top:0;width:700px;visibility:hidden;color:#000;background:#fff}
+#pr h2{font-size:22px}#pr p{font-size:13px;margin:2px 0 6px}#pr svg{display:block}
+@page{margin:13mm 14mm}
+@media print{:root{color-scheme:light!important}html,body,body.foc{background:#fff!important;overflow:visible!important;height:auto}body>*:not(#pr){display:none!important}
+ #pr{position:static;visibility:visible;width:auto}#pr section+section{break-before:page}#pr svg,#pr div{break-inside:avoid;max-width:100%}#pr h2,#pr p{break-after:avoid}}
+</style>
+<div id="pr" aria-hidden="true"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/abcjs@6.6.3/dist/abcjs-basic-min.js"></script>
 <script>
@@ -316,20 +342,39 @@ function toAbc(p,perLine){
     if(x.sc)s+=')'}
    t+=x.d;if(edges.has(t)&&!(free4&&t%24===12&&!fine(Math.floor((t-1)/24))))s+=' '});
   const last=bi===p.bars.length-1;s+=last?'|]':p.bars[bi+1]?.br?'||':'|';
-  if(++line>=perLine&&!last&&!p.bars[bi+1]?.br){s+='\n';line=0}else s+=' '});
+  if(++line>=perLine&&!last&&!(p.o.st==='SC'&&p.bars[bi+1].n.length===1)&&!p.bars[bi+1]?.br){s+='\n';line=0}else s+=' '});
  return{abc:s,glyph}}
 /* ---------- render ---------- */
-let P0=null,glyphs=[],owner=[];
-function draw(){if(!P0)return;const box=$('score'),W=box.clientWidth-20;if(W<100)return;
- const dens=P0.bars.reduce((a,b)=>a+b.n.length,0)/P0.bars.length,sc=W<520?.92:1.12,room=W/sc,per=P0.o.st==='SC'?(room<560?2:4):Math.max(1,Math.min(4,Math.floor(room/(60+dens*(P0.o.k%12>3&&P0.o.k%12<9?27:23)))));
- const{abc,glyph}=toAbc(P0,per===3?2:per);
+let W=0,P0=null,glyphs=[],owner=[];
+const perOf=(p,room)=>{if(p.o.st==='SC')return room<560?2:4;const dens=p.bars.reduce((a,b)=>a+b.n.length,0)/p.bars.length,n=Math.max(1,Math.min(4,Math.floor(room/(60+dens*(p.o.k%12>3&&p.o.k%12<9?27:23)))));return n===3?2:n};
+const FONT={gchordfont:'Archivo 15 bold',annotationfont:'Archivo 14 bold',tempofont:'Archivo 14 bold'};
+/* paper copy: one SVG per line, so a page break never cuts through a staff */
+function paper(codes){const box=$('pr');box.textContent='';if(!window.ABCJS)return false;codes.map(gen).filter(Boolean).forEach(p=>{const e=document.createElement('section'),h=document.createElement('h2'),q=document.createElement('p'),d=document.createElement('div');
+  h.textContent=p.o.st==='SC'?p.title:`${p.title} in ${p.k.label}`;q.textContent=`${p.sub||stn(p.o.st)+T('，concert ',', concert ')+concert(p.k)} · ${p.code}`;e.append(h,q,d);box.append(e);
+  ABCJS.renderAbc(d,toAbc(p,perOf(p,800)).abc,{oneSvgPerLine:true,scale:.86,staffwidth:672,paddingleft:4,paddingright:4,paddingtop:4,paddingbottom:4,stretchlast:.6,format:FONT});fit(d,688,.86)});return true}
+let printing=false;
+const printOut=c=>{stopAll();if(paper(c)){printing=true;window.print()}else $('msg').textContent=T('乐谱组件没有载入，请检查网络后刷新。','The notation library did not load. Check your connection and refresh.')};
+addEventListener('beforeprint',()=>{if(!printing&&P0)paper([P0.code])});addEventListener('afterprint',()=>{printing=false});
+/* the library scales with a CSS transform; turn that into a real size that never passes the box */
+const fit=(box,W,k)=>{let small=1;box.style.width=box.style.height='';[...box.querySelectorAll('svg')].forEach(v=>{const w=parseFloat(v.getAttribute('width'))/Math.max(1,k),h=parseFloat(v.getAttribute('height'))/Math.max(1,k),q=Math.min(k,W/w);small=Math.min(small,q/k);if(!v.getAttribute('viewBox'))v.setAttribute('viewBox',`0 0 ${w} ${h}`);v.style.transform='none';v.setAttribute('width',w*q);v.setAttribute('height',h*q);if(v.parentElement!==box)v.parentElement.style.height=''});return small};
+function draw(force){if(!P0)return;const box=$('score'),W=box.clientWidth-(box.clientWidth<520?8:20);if(W<100)return;
+ const sc=(W<520?.8:innerHeight<500?.95:1.12)*[.82,1,1.2][+$('size').value],per=force||perOf(P0,W/sc),room=W/sc;
+ const{abc,glyph}=toAbc(P0,per);
  if(!window.ABCJS){box.textContent=T('乐谱组件没有载入，请检查网络后刷新。','The notation library did not load. Check your connection and refresh.');return}
- ABCJS.renderAbc('sv',abc,{add_classes:true,scale:sc,staffwidth:W-16,paddingleft:8,paddingright:8,paddingtop:8,paddingbottom:4,stretchlast:.6,format:{gchordfont:'Archivo 15 bold',annotationfont:'Archivo 14 bold',tempofont:'Archivo 14 bold'}});
- glyphs=[...box.querySelectorAll('.abcjs-note')];owner=glyph}
+ ABCJS.renderAbc('sv',abc,{add_classes:true,scale:sc,staffwidth:W-16,paddingleft:8,paddingright:8,paddingtop:8,paddingbottom:4,stretchlast:.6,format:FONT});const small=fit($('sv'),W,sc);if(small<.8&&per>1&&+$('size').value)return draw(per===4?2:1);
+ glyphs=[...box.querySelectorAll('.abcjs-note')];owner=glyph;byN={};lines=[...box.querySelectorAll('.abcjs-staff-wrapper')];lineOf=[];
+ owner.forEach(([b,i],z)=>{(byN[b+'_'+i]||=[]).push(z);if(lineOf[b]===undefined)lineOf[b]=lines.indexOf(glyphs[z].closest('.abcjs-staff-wrapper'))})}
+let byN={},lines=[],lineOf=[];
+/* turn the page when the bar being played reaches the last line that is fully visible */
+function follow(b){const l=lineOf[b];if(!(l>=0))return;const box=$('score'),B=box.getBoundingClientRect(),y=i=>lines[i].getBoundingClientRect(),nx=lines[l+1]?y(l+1):null,c=y(l);
+ if(c.top<B.top-4||c.bottom>B.bottom||nx&&nx.bottom>B.bottom+2)box.scrollTo({top:box.scrollTop+c.top-B.top-36,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+let pageY=0,lock=null,viewing=false;
+function focus(on){const c=document.body.classList;if(!on&&viewing)return;if(c.contains('foc')===on)return;if(on)pageY=scrollY;c.toggle('foc',on);$('score').scrollTop=0;W=$('score').clientWidth;draw();
+ if(on){try{navigator.wakeLock?.request('screen').then(l=>{lock=l;if(!document.body.classList.contains('foc'))l.release()}).catch(()=>{})}catch{}}else{scrollTo(0,pageY);lock?.release?.().catch?.(()=>{});lock=null}}
 /* ---------- audio ---------- */
 let AC,master,noise,run=null;
 const hz=m=>440*2**((m-69)/12);
-function audio(){AC||=new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+function audio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}AC||=new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  master=AC.createGain();master.gain.value=.8;const c=AC.createDynamicsCompressor();master.connect(c).connect(AC.destination)}
 function tone(t,m,d,type,v,cut,vib){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(cut*.5,t);f.frequency.linearRampToValueAtTime(cut,t+.05);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,Math.max(t+.02,t+d-.04));g.gain.linearRampToValueAtTime(0,t+d);
@@ -338,13 +383,13 @@ function tone(t,m,d,type,v,cut,vib){const o=AC.createOscillator(),f=AC.createBiq
 function hit(t,v,hp,d){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+d+.02)}
 function click(t,hi){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.42:.28,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g).connect(master);o.start(t);o.stop(t+.07)}
 function plan(p,bpm,opt){/* events in seconds from downbeat 0 */
- const E=[],H=[],ratio=bpm/p.q,loops=opt.loops||1;let T0=0;
+ const E=[],H=[],B=[],ratio=bpm/p.q,loops=opt.loops||1;let T0=0;
  const b0=p.bars[0],L0=b0.g.reduce((a,b)=>a+b,0),spt0=60/(bpm*b0.unit),rep=L0<40?2:1;
  for(let c=0;c<rep;c++){let t=0;b0.g.forEach((g,i)=>{const tt=T0+t*spt0;E.push([tt,()=>click(run.t0+tt,!i)]);t+=g});T0+=L0*spt0}
  const start=T0;let bassLast=40;
  for(let lp=0;lp<loops;lp++)p.bars.forEach((b,bi)=>{
   const spt=60/((b.q?b.q*ratio:bpm)*b.unit),L=b.g.reduce((a,c)=>a+c,0),S=T0,sw=t=>S+(p.swing&&mod(t,12)===6?t+2:t)*spt;
-  let t=0;b.g.forEach((g,i)=>{const tt=S+t*spt;if(opt.met)E.push([tt,()=>click(run.t0+tt,!i)]);t+=g});
+  B.push([S,bi]);let t=0;b.g.forEach((g,i)=>{const tt=S+t*spt;if(opt.met)E.push([tt,()=>click(run.t0+tt,!i)]);t+=g});
   t=0;b.n.forEach((x,i)=>{const a=sw(t),z=sw(t+x.d);if(!x.r){H.push([a,z,bi,i]);if(opt.mel&&!x.from){let end=z;if(x.tie){const nb=p.bars[bi+1];if(nb)end=T0+L*spt+nb.n[0].d*spt}const d=Math.max(.06,(end-a)*(x.st?.55:x.in&&!x.sc?1.02:.93));E.push([a,()=>tone(run.t0+a,x.m-9,d,'sawtooth',x.ac?.17:.13,1900,1)])}}t+=x.d});
   if(opt.bk&&b.ch){const n=b.ch.length,seg=L/n;b.ch.forEach((c,ci)=>{const r0=mod(c.pc-9,12),t1=ci*seg,iv=SC[c.q],lat=p.o.st==='LA',bal=p.o.st==='BA';
     let root=36+r0;if(root<38)root+=12;if(Math.abs(root-12-bassLast)<Math.abs(root-bassLast)&&root-12>=33)root-=12;
@@ -360,20 +405,20 @@ function plan(p,bpm,opt){/* events in seconds from downbeat 0 */
    else if(p.o.st==='BA')[12,36].forEach(q=>dr(q,.05,4500,.2));
    else{[0,12,18,24,36,42].forEach(q=>dr(q,.055,7000,.14));[12,36].forEach(q=>dr(q,.09,6000,.05))}}
   T0+=L*spt});
- E.sort((a,b)=>a[0]-b[0]);return{E,H,end:T0,start}}
-function stopAll(){if(!run)return;clearInterval(run.iv);cancelAnimationFrame(run.raf);if(master)try{master.disconnect()}catch{}run=null;glyphs.forEach(g=>g.classList.remove('on'));$('stop').hidden=true;$('read').hidden=$('demo').hidden=false;$('msg').textContent=''}
+ E.sort((a,b)=>a[0]-b[0]);return{E,H,B,end:T0,start}}
+function stopAll(stay){if(stay!==true){focus(false);document.body.classList.remove('busy')}if(!run)return;clearInterval(run.iv);cancelAnimationFrame(run.raf);if(master)try{master.disconnect()}catch{}run=null;glyphs.forEach(g=>g.classList.remove('on'));$('stop').hidden=true;$('read').hidden=$('demo').hidden=false;$('msg').textContent=''}
 function play(mode){
- audio();const im=P0.o.st==='IM',opt={met:$('met').checked,bk:P0.jazz&&$('bk').checked,mel:mode==='demo',loops:im&&mode!=='demo'?3:1},pl=plan(P0,bpm,opt);
+ audio();focus(true);document.body.classList.add('busy');const im=P0.o.st==='IM',opt={met:$('met').checked,bk:P0.jazz&&$('bk').checked,mel:mode==='demo',loops:im&&mode!=='demo'?3:1},pl=plan(P0,bpm,opt);
  run={t0:AC.currentTime+.15,...pl,i:0};$('stop').hidden=false;$('read').hidden=$('demo').hidden=true;$('rate').hidden=true;$('msg').textContent=T('预备拍','Count-in');
  const feed=()=>{const now=AC.currentTime-run.t0;while(run.i<run.E.length&&run.E[run.i][0]<now+.35)run.E[run.i++][1]();
-  if(now>run.end+.25){stopAll();if(mode==='read')$('rate').hidden=false}};
+  if(now>run.end+.25){const rate=mode==='read';stopAll(rate);if(rate){$('rate').hidden=false;$('read').hidden=$('demo').hidden=true}}};
  run.iv=setInterval(feed,60);feed();if(!run)return;let last='';
- const byN={};owner.forEach(([b,i],z)=>(byN[b+'_'+i]||=[]).push(z));
- const show=mode==='demo'||im;let h=0;
+ const show=mode==='demo'||im;let h=0,k=0;
  const tick=()=>{if(!run)return;const now=AC.currentTime-run.t0;if(now>=run.start&&last===''){$('msg').textContent=mode==='demo'?T('示范播放中','Playing the demo'):im?T('即兴开始，共 3 个 chorus','Improvise: 3 choruses'):T('开始，不要停下来改错','Go. Don’t stop to fix mistakes');last='x'}
+  while(k<run.B.length&&run.B[k][0]<=now)follow(run.B[k++][1]);
   if(show){while(h<run.H.length&&run.H[h][0]<=now){glyphs.forEach(g=>g.classList.contains('on')&&g.classList.remove('on'));(byN[run.H[h][2]+'_'+run.H[h][3]]||[]).forEach(z=>glyphs[z]?.classList.add('on'));h++}}
   run.raf=requestAnimationFrame(tick)};tick()}
-function read(){audio();const s=+$('study').value;if(!s)return play('read');let left=s;stopAll();
+function read(){audio();const s=+$('study').value;if(!s)return play('read');let left=s;stopAll();focus(true);document.body.classList.add('busy');
  run={E:[],H:[]};$('stop').hidden=false;$('read').hidden=$('demo').hidden=true;$('rate').hidden=true;
  const f=()=>{if(left<=0){clearInterval(run.iv);run=null;play('read');return}$('msg').textContent=T(`读谱 ${left} 秒：先看调号、拍号、最难的一小节`,`Study for ${left} s: key, time signature, hardest bar`);left--};run.iv=setInterval(f,1000);f()}
 /* ---------- stored state ---------- */
@@ -435,14 +480,14 @@ function build(){
  const LL=kept?kept.L:L;items=LL.map((c,i)=>({id:i+':'+c,c,o:rd(c)}));if(!kept)save();items.push({id:'rep:'+rep.t,rep})}
 const MINS={SC:8,CT:5,CL:5,SW:5,BA:5,LA:5,IM:8};
 const doneSet=()=>new Set((days[today()]?.done||[]).map(x=>x.id));
-function list(){const dn=doneSet();$('list').innerHTML=items.map((x,i)=>{const o=x.o,k=o&&keyOf(o.k),c=T('，',', ');return`<li><button data-i="${i}" class="${dn.has(x.id)?'ok':''}" aria-current="${!free&&cur===i}"><span class="dot"></span><b>${o?stn(o.st):T('真实曲目','Real piece')}</b><i>${o?MINS[o.st]:15} ${T('分','min')}</i><small>${o?esc(o.st==='IM'?(o.lv===1?'Blues':T('32 小节','32 bars'))+c+k.label:o.st==='SC'?k.label+T(' 组',' group'):k.label+c+MET[o.m][0]):esc(x.rep.t)}</small></button></li>`}).join('');
- const c=items.filter(x=>dn.has(x.id)).length,m=items.reduce((a,x)=>a+(x.o?MINS[x.o.st]:15),0);$('prog').textContent=T(`完成 ${c} / ${items.length}，全套约 ${m} 分钟`,`${c} of ${items.length} done, about ${m} min in all`)}
+function list(){cfg();const dn=doneSet();$('list').innerHTML=items.map((x,i)=>{const o=x.o,k=o&&keyOf(o.k),c=T('，',', ');return`<li><button data-i="${i}" class="${dn.has(x.id)?'ok':''}" aria-current="${!free&&cur===i}"><span class="dot"></span><b>${o?stn(o.st):T('真实曲目','Real piece')}</b><i>${o?MINS[o.st]:15} ${T('分','min')}</i><small>${o?esc(o.st==='IM'?(o.lv===1?'Blues':T('32 小节','32 bars'))+c+k.label:o.st==='SC'?k.label+T(' 组',' group'):k.label+c+MET[o.m][0]):esc(x.rep.t)}</small></button></li>`}).join('');
+ const c=items.filter(x=>dn.has(x.id)).length,m=items.reduce((a,x)=>a+(x.o?MINS[x.o.st]:15),0);$('prog').textContent=T(`完成 ${c} / ${items.length}，全套约 ${m} 分钟`,`${c} of ${items.length} done, about ${m} min in all`);const L=$('list'),a=L.querySelector('[aria-current=true]');if(a)L.scrollLeft=a.parentElement.offsetLeft-L.offsetLeft-40}
 const TIPS={CT:['先找十六分音符最密的一小节，用手指默按一遍。','Find the bar with the most sixteenths and finger it silently once.'],CL:['先决定在哪里换气，长音要继续往前走。','Decide where to breathe first, and keep the long notes moving forward.'],SW:['八分音符按 swing 吹，反拍重音要清楚。伴奏和示范按 alto 实际音高发声。','Swing the eighths and make the off-beat accents clear. Backing and demo sound at real alto pitch.'],BA:['八分音符吹平均，注意三连音的宽度。','Play even eighths and give the triplets their full width.'],LA:['八分音符吹平均，切分音不要拖。','Play even eighths and don’t drag the syncopation.'],IM:['谱上写的是每个和弦的 3 音或 7 音，先照着吹一遍，再离开它即兴。','The notes shown are the 3rd or 7th of each chord. Play them once as written, then leave them and improvise.']};
 const RULES=[['只用和弦音','chord tones only'],['每句从反拍开始','start every phrase on an off-beat'],['每两小节必须停一次','rest once in every two bars'],['第一个 chorus 不超过 20 个音','no more than 20 notes in the first chorus'],['一个动机发展到底','develop a single motif throughout']];
 function words(){if(!P0)return;const o=P0.o;$('sub').textContent=P0.sub||T(`${stn(o.st)}，难度 ${o.st==='IM'?(o.lv===1?'JH':'HS'):o.lv}，${P0.bars.length} 小节，concert ${concert(P0.k)}`,`${stn(o.st)}, level ${o.st==='IM'?(o.lv===1?'JH':'HS'):o.lv}, ${P0.bars.length} bars, concert ${concert(P0.k)}`);
  const r=rngOf(o.code+today()),was=P0.k.n==='Eb'||P0.k.n==='B'&&o.lv===2,ru=pick(r,RULES),v=o.lv===2?120:100;
  $('tip').textContent=o.st==='SC'?(o.m===1?T(`半音阶按爵士要求吹八分音符、连奏，速度 ${v} 以上。`,`Play the chromatic the jazz way: slurred eighths at ${v} or faster.`):T('节奏和连断照 CBDA 2027 音阶谱的格式，官方速度 96。','Rhythm and slurs follow the CBDA 2027 scale sheet, marked 96.'))+(was?T(' 这一组在 2027 届考过。',' This group was on the 2027 audition.'):''):T(...TIPS[o.st])+(o.st==='IM'?T(` 今天的规则：${ru[0]}。`,` Today’s rule: ${ru[1]}.`):'')}
-function show(code){stopAll();$('rate').hidden=true;P0=gen(code);if(!P0)return;const o=P0.o;
+function show(code){stopAll();$('rate').hidden=true;$('read').hidden=$('demo').hidden=false;P0=gen(code);if(!P0)return;const o=P0.o;
  $('ttl').textContent=o.st==='SC'?P0.title:`${P0.title} in ${P0.k.label}`;$('code').textContent=o.code;words();
  bpm=P0.q;const u=P0.bars[0].unit;$('bpmv').dataset.u=u===18?'♩.':u===6?'♪':'♩';tempo(0);$('bkl').hidden=!P0.jazz;star();draw();hot()}
 function tempo(d){stopAll();bpm=Math.max(40,Math.min(260,bpm+d));$('bpmv').textContent=`${$('bpmv').dataset.u}=${bpm}`}
@@ -478,7 +523,7 @@ const fm=()=>{$('fm').disabled=isJazz(fs)||fs==='SC';$('fb').disabled=fs==='IM'|
 const opts=()=>{const k=$('fk').value||-1,m=$('fm').value||-1,R0=`<option value="-1">${T('随机','Random')}</option>`;$('fk').innerHTML=R0+[...Array(24).keys()].map(i=>`<option value="${i}">${keyOf(i).label}</option>`).join('');$('fm').innerHTML=R0+MET.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join('');$('fk').value=k;$('fm').value=m;
  $('lv').innerHTML=[['1 入门','1 Starter'],['2 基础','2 Basic'],['3 初中组考试','3 JH audition'],['4 过渡','4 In between'],['5 高中组考试','5 HS audition']].map((x,i)=>`<option value="${i+1}">${T(...x)}</option>`).join('');$('lv').value=S.lv};
 /* fixed text: Chinese in the HTML, English here */
-const EW={'每日视奏':'Daily sight-reading','今日':'Today','随机生成':'Generate','曲目抽签':'Draw a piece','考试要求':'Audition','练习记录':'Log','难度':'Level','换一套':'New set','乐谱载入中':'Loading','谱号':'Code','节拍器':'Metronome','伴奏':'Backing','读谱':'Study','不倒数':'No countdown','15 秒':'15 s','30 秒':'30 s','60 秒':'60 s','存成图片':'Save as image','这首感觉如何？':'How was it?','太难':'Too hard','刚好':'Just right','轻松':'Easy','开始视奏':'Start reading','听示范':'Hear it','停止':'Stop','随机生成一首':'Generate a piece','调（alto 记谱）':'Key (written for alto)','拍号':'Time signature','长度':'Length','随机':'Random','8 小节':'8 bars','12 小节':'12 bars','16 小节':'16 bars','32 小节（爵士）':'32 bars (jazz)','生成新谱':'Generate','用谱号打开旧谱':'Open a piece by code','打开':'Open','真实的曲子和练习曲，谱子需自备或向老师借。':'Real solos, etudes and standards. You need your own copy of the music.','All-State 考什么（2027 届公布内容）':'What All-State asks for (as posted for 2027)','管乐团 · Concert / Symphonic':'Concert and Symphonic Band','爵士 · All-State Jazz':'All-State Jazz','管乐团独奏的四年轮换':'Band solos rotate every four years','查到的历年曲目单按 A、B、C、D 四套轮换，所以 2028 届很可能轮到 Set C。每套里偶尔会换曲子，请以官网公布的为准：':'The lists found so far rotate through Sets A, B, C and D, so 2028 is likely Set C. Pieces within a set sometimes change, so check the official site:','难度 3 和 5 的爵士速度取自 2027 届初中组和高中组的 alto etude。技术和抒情练习的难度是估计值，没有逐首对照过独奏谱，建议请老师看一眼。':'Jazz tempos at levels 3 and 5 come from the 2027 junior high and high school alto etudes. Technical and lyrical levels are estimates, not checked against the solo scores, so ask a teacher to look them over.','两项都是交录音，公布的要求里没有现场视奏。视奏练的是读谱速度和稳定度，正式备考仍要以指定曲目和音阶为主。':'Both auditions are recorded, and the posted requirements include no live sight-reading. Reading practice builds speed and steadiness; the set pieces and scales still come first.'};
+const EW={'每日视奏':'Daily sight-reading','今日':'Today','随机生成':'Generate','曲目抽签':'Draw a piece','考试要求':'Audition','练习记录':'Log','难度':'Level','换一套':'New set','乐谱载入中':'Loading','谱号':'Code','节拍器':'Metronome','伴奏':'Backing','读谱':'Study','不倒数':'No countdown','15 秒':'15 s','30 秒':'30 s','60 秒':'60 s','存成图片':'Save as image','谱面':'Notes','小':'Small','中':'Medium','大':'Large','跳过':'Skip','打印':'Print','只看谱':'Score only','手机横过来，谱子更大，一行能放更多小节。':'Turn the phone sideways for larger notes and more bars per line.','下一首':'Next','返回':'Back','打印整套':'Print the set','这首感觉如何？':'How was it?','太难':'Too hard','刚好':'Just right','轻松':'Easy','开始视奏':'Start reading','听示范':'Hear it','停止':'Stop','随机生成一首':'Generate a piece','调（alto 记谱）':'Key (written for alto)','拍号':'Time signature','长度':'Length','随机':'Random','8 小节':'8 bars','12 小节':'12 bars','16 小节':'16 bars','32 小节（爵士）':'32 bars (jazz)','生成新谱':'Generate','用谱号打开旧谱':'Open a piece by code','打开':'Open','真实的曲子和练习曲，谱子需自备或向老师借。':'Real solos, etudes and standards. You need your own copy of the music.','All-State 考什么（2027 届公布内容）':'What All-State asks for (as posted for 2027)','管乐团 · Concert / Symphonic':'Concert and Symphonic Band','爵士 · All-State Jazz':'All-State Jazz','管乐团独奏的四年轮换':'Band solos rotate every four years','查到的历年曲目单按 A、B、C、D 四套轮换，所以 2028 届很可能轮到 Set C。每套里偶尔会换曲子，请以官网公布的为准：':'The lists found so far rotate through Sets A, B, C and D, so 2028 is likely Set C. Pieces within a set sometimes change, so check the official site:','难度 3 和 5 的爵士速度取自 2027 届初中组和高中组的 alto etude。技术和抒情练习的难度是估计值，没有逐首对照过独奏谱，建议请老师看一眼。':'Jazz tempos at levels 3 and 5 come from the 2027 junior high and high school alto etudes. Technical and lyrical levels are estimates, not checked against the solo scores, so ask a teacher to look them over.','两项都是交录音，公布的要求里没有现场视奏。视奏练的是读谱速度和稳定度，正式备考仍要以指定曲目和音阶为主。':'Both auditions are recorded, and the posted requirements include no live sight-reading. Reading practice builds speed and steadiness; the set pieces and scales still come first.'};
 const EA={'页面':'Page','方向':'Focus','组别':'Division','减速':'Slower','加速':'Faster','风格':'Style','曲目类别':'Category','搜索曲名或作者':'Search title or composer','搜索曲目':'Search pieces','例如 SW3-203-7F2K':'e.g. SW3-203-7F2K','复制谱号':'Copy code'};
 const nodes=[],attrs=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const z=n.data.trim();if(EW[z]&&!n.parentElement.closest('script,style'))nodes.push([n,n.data,z])}
  document.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e=>['aria-label','placeholder','title'].forEach(a=>{const z=e.getAttribute(a);if(EA[z])attrs.push([e,a,z])}))}
@@ -492,8 +537,16 @@ $('lv').onchange=e=>{S.lv=+e.target.value;S.adj={};save();rebuild()};
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)open(+b.dataset.i)};
 $('again').onclick=()=>{const d=today();S.salt={d,n:(S.salt.d===d?S.salt.n:0)+1};save();rebuild()};
 $('read').onclick=read;$('demo').onclick=()=>play('demo');$('stop').onclick=stopAll;$('slow').onclick=()=>tempo(-4);$('fast').onclick=()=>tempo(4);
+if(window.top===window){$('print').hidden=$('printall').hidden=false;$('print').onclick=()=>printOut([P0.code]);$('printall').onclick=()=>printOut(items.filter(x=>x.c).map(x=>x.c))}
+try{$('size').value=localStorage.getItem('saxsize')??1}catch{}$('size').onchange=e=>{try{localStorage.setItem('saxsize',e.target.value)}catch{}draw()};
+$('cfg').onclick=()=>$('cfg').setAttribute('aria-expanded',$('cfg').getAttribute('aria-expanded')!=='true');
+const cfg=()=>{$('cfg').textContent=T('设置：','Settings: ')+[T({both:'两项都练',band:'管乐团',jazz:'爵士'}[S.focus],{both:'both',band:'band',jazz:'jazz'}[S.focus]),S.grp==='hs'?T('高中组','grades 9–12'):T('初中组','grades 7–8'),T('难度 ','level ')+S.lv].join(T('，',', '))};
+const setView=on=>{viewing=on;document.body.classList.toggle('view',on);$('next').hidden=$('back').hidden=!on;if(on)focus(true);else{stopAll();focus(false)}};
+$('view').onclick=()=>setView(true);$('back').onclick=()=>setView(false);
+$('next').onclick=()=>{const n=items.filter(x=>x.c).length,i=free?0:(cur+1)%n;open(i);$('score').scrollTop=0};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('foc')){if(viewing&&!run)setView(false);$('rate').hidden=true;stopAll();$('read').hidden=$('demo').hidden=false}});
 $('met').onchange=$('bk').onchange=()=>stopAll();
-$('rate').onclick=e=>{const v=e.target.dataset.r;if(!v)return;const st=P0.o.st,id=free?'free:'+free:items[cur].id;let m=T('记下了。','Logged.');
+$('rate').onclick=e=>{const v=e.target.dataset.r;if(v===undefined)return;$('rate').hidden=true;$('read').hidden=$('demo').hidden=false;document.body.classList.remove('busy');focus(false);if(!v)return;const st=P0.o.st,id=free?'free:'+free:items[cur].id;let m=T('记下了。','Logged.');
  const eff=Math.max(1,Math.min(5,S.lv+(S.adj[st]||0)));if(v!=='ok'&&st!=='SC'&&st!=='IM'&&P0.o.lv===eff){const a=S.adj[st]||0,n=Math.max(1,Math.min(5,S.lv+a+(v==='easy'?1:-1)));if(n!==S.lv+a){S.adj[st]=n-S.lv;m=T(`记下了。明天起 ${stn(st)} 调到难度 ${n}。`,`Logged. ${stn(st)} moves to level ${n} from tomorrow.`)}else m=T(`记下了。${stn(st)} 已经是难度 ${n}。`,`Logged. ${stn(st)} is already at level ${n}.`);push('prefs')}
  mark(id,{r:v,b:bpm});$('rate').hidden=true;$('msg').textContent=m};
 $('star').onclick=()=>{const c=P0.code,i=S.favs.indexOf(c);i<0?S.favs.unshift(c):S.favs.splice(i,1);S.favs=S.favs.slice(0,40);save();star();favs()};
@@ -501,7 +554,7 @@ $('favs').onclick=e=>{const b=e.target.closest('button');if(b)openCode(b.dataset
 $('code').onclick=async()=>{try{await navigator.clipboard.writeText(P0.code);$('msg').textContent=T('谱号已复制。在这个页面输入就能打开同一首。','Code copied. Enter it on this page to open the same piece.')}catch{$('msg').textContent=T('复制没有成功，谱号是 ','Could not copy. The code is ')+P0.code}};
 $('q').oninput=lib;
 const hot=()=>window.claude?.hot?.snapshot?.(()=>({free,cur}));
-let W=0;const ro=new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-W)>12){W=w;stopAll();draw()}});
+const ro=new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-W)>12){W=w;draw()}});
 let shown=today();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&shown!==today()&&!run){shown=today();rebuild();cal()}});
 function start(d={}){rebuild();favs();lib();cal();if(d.free&&rd(d.free)){free=d.free;show(free);list()}else if(d.cur&&items[d.cur]?.o)open(d.cur);ro.observe($('score'))}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

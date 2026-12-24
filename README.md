@@ -11,6 +11,8 @@ A one-page web app that writes new sight-reading music every day. It currently c
 - **Daily set.** About 45 minutes: scales, newly generated reading pieces, improvisation over changes, and one real piece drawn from a list. The set stays the same all day, and *New set* replaces it.
 - **Generated pieces.** Technical, lyrical, swing, ballad and Latin, with a choice of key, time signature, length and five levels.
 - **Reading mode.** A study countdown, a count-in, then a metronome and backing track. Rate the piece afterwards and the level adjusts from the next day.
+- **Phones and tablets.** While you read or listen, the score fills the screen and turns its own pages. *Score only* shows the music without playing. Landscape gives larger notes and more bars per line.
+- **Print.** One piece or the whole daily set, each piece starting on a new page, sized for US Letter.
 - **Playback.** Demo and backing sound at real alto pitch. Tempo is adjustable.
 - **Piece codes.** Every piece has a code such as `SW3-203-7F2K`. Entering it opens the same music again.
 - **Audition notes.** Requirements posted for 2027 and the band solos from past years.
@@ -52,6 +54,8 @@ GitHub Pages serves the `main` branch from the root folder. One-time setup: **Se
 | `gen()`, `scale()` | Build a piece or a scale sheet from its code |
 | `toAbc()` | Turns a piece into ABC notation |
 | `plan()`, `play()` | Audio timing and playback with Web Audio |
+| `focus()`, `follow()` | Full-screen reading view and page turns |
+| `paper()` | Print layout |
 | `LIB` | List of real pieces |
 | `EX`, `ROT` | Audition requirements and past solos |
 | `EW`, `EA`, `T()` | English and Chinese text |
@@ -77,6 +81,8 @@ Music notation is drawn with [abcjs](https://github.com/paulrosen/abcjs). This p
 - **每日一套：** 约 45 分钟，包括音阶、新生成的视奏谱、和弦即兴，以及抽到的一首真实曲目。
 - **随机生成：** 技术、抒情、Swing、Ballad、Latin，可选调、拍号、长度和五级难度。
 - **视奏模式：** 先倒数读谱，再听预备拍开始，带节拍器和伴奏。吹完选感觉，第二天起自动调整难度。
+- **手机和平板：** 视奏和示范时曲谱全屏显示并自动翻谱。“只看谱”可以单独显示曲谱。手机横屏时谱子更大。
+- **打印：** 可以打印当前一首，或打印当天整套。
 - **谱号：** 每首谱都有编号，输入后可以重新打开同一首。
 - **考试要求：** 2027 届公布的内容，以及往年的管乐团独奏曲。
 
