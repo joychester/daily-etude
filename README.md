@@ -11,6 +11,7 @@ A one-page web app that writes new sight-reading music every day. It currently c
 - **Daily set.** About 45 minutes: scales, newly generated reading pieces, improvisation over changes, and one real piece drawn from a list. The set stays the same all day, and *New set* replaces it.
 - **Generated pieces.** Technical, lyrical, swing, ballad and Latin, with a choice of key, time signature, length and five levels.
 - **Reading mode.** A study countdown, a count-in, then a metronome and backing track. Rate the piece afterwards and the level adjusts from the next day.
+- **Record and score.** Press *Record*, get a 3-2-1 count in tempo, and play. Notes turn green or red as you go, recording stops at the last bar, and a report shows the score, marked mistakes, timing, intonation and what to practice next.
 - **Phones and tablets.** While you read or listen, the score fills the screen and turns its own pages. *Score only* shows the music without playing. Landscape gives larger notes and more bars per line.
 - **Print.** One piece or the whole daily set, each piece starting on a new page, sized for US Letter.
 - **Playback.** Demo and backing sound at real alto pitch. Tempo is adjustable.
@@ -56,15 +57,26 @@ GitHub Pages serves the `main` branch from the root folder. One-time setup: **Se
 | `plan()`, `play()` | Audio timing and playback with Web Audio |
 | `focus()`, `follow()` | Full-screen reading view and page turns |
 | `paper()` | Print layout |
+| `Ear`, `yin()` | Microphone pitch tracking |
+| `grade()` | Aligns what was played with the score and marks each note |
+| `record()`, `report()` | Recording flow and results |
 | `LIB` | List of real pieces |
 | `EX`, `ROT` | Audition requirements and past solos |
 | `EW`, `EA`, `T()` | English and Chinese text |
 
 Changing the generator changes the music behind existing piece codes.
 
+## How recording is scored
+
+Pitch is tracked every 10.7 ms with the YIN method, split into notes and aligned with the written part, so one slip does not spoil the rest. A constant delay from the device or player is removed first, and so is overall tuning, which is reported separately.
+
+`score = right notes × (0.70 + 0.25 × rhythm + 0.05 × intonation)`
+
+It was checked with simulated performances built from sampled alto saxophone, not yet with a range of real players and rooms. Treat the score as a way to compare your own attempts. It does not judge tone, dynamics, articulation or phrasing.
+
 ## Data and privacy
 
-There is no account or server. Settings, saved pieces and the practice log stay in the browser's local storage. They do not sync between devices, and clearing browser data removes them.
+There is no account or server. Recordings are analyzed in the browser, never uploaded, and dropped when you leave the piece. Only the scores are kept. Settings, saved pieces and the practice log stay in the browser's local storage. They do not sync between devices, and clearing browser data removes them.
 
 ## Credits
 
@@ -81,6 +93,7 @@ Music notation is drawn with [abcjs](https://github.com/paulrosen/abcjs). This p
 - **每日一套：** 约 45 分钟，包括音阶、新生成的视奏谱、和弦即兴，以及抽到的一首真实曲目。
 - **随机生成：** 技术、抒情、Swing、Ballad、Latin，可选调、拍号、长度和五级难度。
 - **视奏模式：** 先倒数读谱，再听预备拍开始，带节拍器和伴奏。吹完选感觉，第二天起自动调整难度。
+- **录音打分：** 点“录音打分”，倒数 3、2、1 后开始吹。谱上实时标出对错，吹完自动停止，给出分数、错音标记、节奏和音高情况，以及接下来该练什么。
 - **手机和平板：** 视奏和示范时曲谱全屏显示并自动翻谱。“只看谱”可以单独显示曲谱。手机横屏时谱子更大。
 - **打印：** 可以打印当前一首，或打印当天整套。
 - **谱号：** 每首谱都有编号，输入后可以重新打开同一首。
