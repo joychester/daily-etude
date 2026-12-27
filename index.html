@@ -187,7 +187,7 @@ body.foc{overflow:hidden}
  <p class="note">两项都是交录音，公布的要求里没有现场视奏。视奏练的是读谱速度和稳定度，正式备考仍要以指定曲目和音阶为主。</p>
 </div></section>
 <section class="band b" id="log"><div class="in">
- <h2>练习记录</h2><div id="cal"></div><p id="sum" style="color:var(--soft)"></p><div id="hist" hidden></div><p id="hsum" style="color:var(--soft)" hidden></p>
+ <h2>练习记录</h2><div id="cal"></div><p id="sum" style="color:var(--soft)"></p><div id="hist" hidden></div><p id="hsum" style="color:var(--soft)" hidden></p><p style="color:var(--soft);font-size:14px;margin-top:22px"><span>示范音色改编自</span> <a href="https://github.com/gleitz/midi-js-soundfonts">FluidR3 GM</a>, <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0</a></p>
 </div></section>
 </main>
 <div id="big" aria-live="assertive" hidden></div>
@@ -397,22 +397,36 @@ function focus(on){const c=document.body.classList;if(!on&&viewing)return;if(c.c
 let AC,master,noise,run=null;
 const hz=m=>440*2**((m-69)/12);
 function audio(mic){try{if(navigator.audioSession)navigator.audioSession.type=mic?'play-and-record':'playback'}catch{}AC||=new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
- master=AC.createGain();master.gain.value=.8;const c=AC.createDynamicsCompressor();master.connect(c).connect(AC.destination)}
+ if(master)try{master.disconnect();sax?.disconnect()}catch{}
+ master=AC.createGain();master.gain.value=.8;const c=AC.createDynamicsCompressor();master.connect(c).connect(AC.destination);
+ if(!ir){const n=Math.floor(AC.sampleRate*1.1);ir=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=.35*((Math.random()*2-1)-l);d[i]=l*Math.exp(-6.2*i/n)}}}
+ sax=AC.createGain();sax.gain.value=1.5;const room=AC.createConvolver(),wet=AC.createGain();room.buffer=ir;wet.gain.value=.22;sax.connect(master);sax.connect(room).connect(wet).connect(master)}
 function tone(t,m,d,type,v,cut,vib){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type=type;o.frequency.value=hz(m);f.type='lowpass';f.frequency.setValueAtTime(cut*.5,t);f.frequency.linearRampToValueAtTime(cut,t+.05);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.018);g.gain.setValueAtTime(v,Math.max(t+.02,t+d-.04));g.gain.linearRampToValueAtTime(0,t+d);
  if(vib&&d>.45){const l=AC.createOscillator(),a=AC.createGain();l.frequency.value=5.2;a.gain.setValueAtTime(0,t+.25);a.gain.linearRampToValueAtTime(hz(m)*.007,t+.5);l.connect(a).connect(o.frequency);l.start(t);l.stop(t+d)}
  o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
+/* sampled alto sax: one MP3 holding 16 notes, [sounding pitch, loop start, loop end] each */
+const NOTES=[[50,0.9,2.32973],[52,0.9,2.17129],[54,0.9,2.06057],[56,0.9,2.22741],[58,0.9,2.21091],[60,0.9,2.48769],[62,0.9,2.20844],[64,0.9,2.49866],[66,0.9,2.27855],[68,0.9,2.03605],[70,0.9,2.19841],[72,0.9,2.11136],[74,0.9,2.17261],[76,0.9,2.02365],[78,0.9,2.13118],[80,0.9,2.51415]],SLOT=2.9;
+let kit=null,kitJob=null,sax,ir;
+const loadKit=()=>kitJob||=(async()=>{try{const q=await fetch('alto-sax.mp3');if(!q.ok)throw 0;const b=await AC.decodeAudioData(await q.arrayBuffer()),d=b.getChannelData(0),R=b.sampleRate;
+ /* decoders add different amounts of silence in front, so find where the notes really begin */
+ const lag=NOTES.map((_,i)=>{let k=Math.max(0,Math.floor((i*SLOT-.02)*R));const e=k+.3*R;while(k<e&&Math.abs(d[k])<.02)k++;return k/R-i*SLOT-.0625}).sort((a,b)=>a-b)[8];
+ kit={b,at:i=>i*SLOT+.06+lag}}catch{kitJob=null}})();
+function saxNote(t,m,d,v,legato,bright){let i=0;NOTES.forEach((n,j)=>{if(Math.abs(n[0]-m)<Math.abs(NOTES[i][0]-m))i=j});const n=NOTES[i],k=2**((m-n[0])/12),o=kit.at(i),s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain(),skip=legato?.12:0,rel=.045;
+ s.buffer=kit.b;s.playbackRate.value=k;s.loop=true;s.loopStart=o+n[1];s.loopEnd=o+n[2];f.type='lowpass';f.frequency.value=bright;f.Q.value=.3;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+(legato?.03:.006));g.gain.setValueAtTime(v,Math.max(t+.032,t+d-rel));g.gain.linearRampToValueAtTime(0,Math.max(t+.05,t+d));
+ s.connect(f).connect(g).connect(sax);s.start(t,o+skip);s.stop(t+d+.06)}
 function hit(t,v,hp,d){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=noise;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(f).connect(g).connect(master);s.start(t);s.stop(t+d+.02)}
 function click(t,hi){const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=hi?1760:1175;g.gain.setValueAtTime(hi?.42:.28,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g).connect(master);o.start(t);o.stop(t+.07)}
 function plan(p,bpm,opt){/* events in seconds from downbeat 0 */
  const E=[],H=[],B=[],ratio=bpm/p.q,loops=opt.loops||1;let T0=0;
  const b0=p.bars[0],L0=b0.g.reduce((a,b)=>a+b,0),spt0=60/(bpm*b0.unit),rep=L0<40?2:1;
  if(opt.count){opt.count.forEach((c,i)=>E.push([c,()=>hit(run.t0+c,i?.5:.6,3500,.05)]));T0=opt.lead}else for(let c=0;c<rep;c++){let t=0;b0.g.forEach((g,i)=>{const tt=T0+t*spt0;E.push([tt,()=>click(run.t0+tt,!i)]);t+=g});T0+=L0*spt0}
- const start=T0;let bassLast=40;
+ const start=T0;let bassLast=40,lev=.85;
  for(let lp=0;lp<loops;lp++)p.bars.forEach((b,bi)=>{
   const spt=60/((b.q?b.q*ratio:bpm)*b.unit),L=b.g.reduce((a,c)=>a+c,0),S=T0,sw=t=>S+(p.swing&&mod(t,12)===6?t+2:t)*spt;
   B.push([S,bi]);let t=0;b.g.forEach((g,i)=>{const tt=S+t*spt;if(opt.met)E.push([tt,()=>opt.count?hit(run.t0+tt,i?.3:.5,5000,.035):click(run.t0+tt,!i)]);if(opt.beats)opt.beats.push(tt);t+=g});
-  t=0;b.n.forEach((x,i)=>{const a=sw(t),z=sw(t+x.d);if(!x.r){H.push([a,z,bi,i]);if(opt.mel&&!x.from){let end=z;if(x.tie){const nb=p.bars[bi+1];if(nb)end=T0+L*spt+nb.n[0].d*spt}const d=Math.max(.06,(end-a)*(x.st?.55:x.in&&!x.sc?1.02:.93));E.push([a,()=>tone(run.t0+a,x.m-9,d,'sawtooth',x.ac?.17:.13,1900,1)])}}t+=x.d});
+  t=0;b.n.forEach((x,i)=>{const a=sw(t),z=sw(t+x.d);if(!x.r){if(x.dy)lev={p:.55,mp:.7,mf:.85,f:1}[x.dy];H.push([a,z,bi,i]);if(opt.mel&&!x.from){let end=z;if(x.tie){const nb=p.bars[bi+1];if(nb)end=T0+L*spt+nb.n[0].d*spt}const d=Math.max(.06,(end-a)*(x.st?.55:x.in&&!x.sc?1.02:.93));const leg=!!(x.in&&!x.so&&i&&!b.n[i-1].r),hold=x.in&&!x.sc,v=Math.min(1.15,lev*(x.ac?1.2:1));E.push([a,()=>kit?saxNote(run.t0+a,x.m-9,hold?end-a+.035:d,v,leg,2600+v*(x.ac?5200:3800)):tone(run.t0+a,x.m-9,d,'sawtooth',x.ac?.17:.13,1900,1)])}}t+=x.d});
   if(opt.bk&&b.ch){const n=b.ch.length,seg=L/n;b.ch.forEach((c,ci)=>{const r0=mod(c.pc-9,12),t1=ci*seg,iv=SC[c.q],lat=p.o.st==='LA',bal=p.o.st==='BA';
     let root=36+r0;if(root<38)root+=12;if(Math.abs(root-12-bassLast)<Math.abs(root-bassLast)&&root-12>=33)root-=12;
     const bass=(t,m,d)=>{const tt=sw(t);E.push([tt,()=>tone(run.t0+tt,m,d*spt*.95,'triangle',.34,900)])};
@@ -499,8 +513,8 @@ function endMic(){const m=mic;mic=null;m.st?.getTracks().forEach(t=>t.stop());tr
 const micFail=e=>{const n=e?.name;$('msg').textContent=!navigator.mediaDevices?.getUserMedia?T('这个浏览器不支持录音，请用新版 Safari 或 Chrome 打开。','This browser cannot record. Use a current Safari or Chrome.'):n==='NotFoundError'?T('没有找到麦克风。','No microphone found.'):n==='NotAllowedError'?T('没有麦克风权限。请在浏览器的网站设置里允许麦克风，再点一次。','Microphone access is off. Allow it in the browser’s site settings, then try again.'):T('麦克风没有打开，请再试一次。','The microphone did not open. Try again.')};
 let opening=false;
 async function record(){if(opening)return;opening=true;clearRep();stopAll();if(!navigator.mediaDevices?.getUserMedia){micFail();opening=false;return}
- audio(true);const code=P0.code;$('msg').textContent=T('正在打开麦克风','Opening the microphone');let ear=null,m;
- try{m=await openMic((a,t)=>ear?.push(a,t))}catch(e){opening=false;micFail(e);return}
+ audio(true);const code=P0.code;$('msg').textContent=T('正在打开麦克风','Opening the microphone');let ear=null,m;const raw=[];
+ try{m=await openMic((a,t)=>{if(ear){raw.push(a.slice());ear.push(a,t)}})}catch(e){opening=false;micFail(e);return}
  opening=false;if(P0.code!==code){mic=m;endMic();return}mic=m;
  /* 3, 2, 1 in the tempo of the piece; fast tempos count every second beat */
  const g0=P0.bars[0],bt=60/bpm*(g0.unit===6?2:1),step=bt<.5?bt*2:bt,beats=[],pl=plan(P0,bpm,{met:$('met').checked,count:[0,step,2*step],lead:3*step,beats}),tg=targets(P0,pl.H);tg.beat=60/bpm;
@@ -508,7 +522,7 @@ async function record(){if(opening)return;opening=true;clearRep();stopAll();if(!
  $('stop').hidden=false;$('read').hidden=$('demo').hidden=$('rec').hidden=true;$('rate').hidden=true;$('live').hidden=false;$('msg').textContent='';
  const t0=run.t0,rel=()=>ear.fr.map(f=>({...f,t:f.t-t0}));let k=0,q=0,j=0,cn=-1,cur=0,off=.09,seen=0,lastOff=0,view=[];
  const feed=()=>{const now=AC.currentTime-t0;while(run.i<run.E.length&&run.E[run.i][0]<now+.35)run.E[run.i++][1]();if(now>run.end+.7)finish()};
- const finish=()=>{const fr=rel(),res=grade(P0,tg,fr,run.start),pcm=ear.buf.subarray(0,ear.n),sr=ear.sr;stopAll(true);document.body.classList.remove('busy');setView(true);result={code:P0.code,bpm,res,url:wav(pcm,sr)};saveScore();paint();report();$('score').scrollTop=0};
+ const finish=()=>{const fr=rel(),res=grade(P0,tg,fr,run.start),pcm=new Float32Array(raw.reduce((n,a)=>n+a.length,0)),sr=AC.sampleRate;raw.reduce((o,a)=>{pcm.set(a,o);return o+a.length},0);stopAll(true);document.body.classList.remove('busy');setView(true);result={code:P0.code,bpm,res,url:wav(pcm,sr)};saveScore();paint();report();$('score').scrollTop=0};
  run.iv=setInterval(feed,60);feed();const dot=$('live').firstElementChild;
  const tick=()=>{if(!run)return;const now=AC.currentTime-t0;
   if(now<run.start){const c=Math.max(0,Math.min(2,Math.floor(now/step)));if(c!==cn){cn=c;$('big').hidden=false;$('big').textContent=3-c}}else if(!$('big').hidden)$('big').hidden=true;
@@ -647,7 +661,7 @@ const fm=()=>{$('fm').disabled=isJazz(fs)||fs==='SC';$('fb').disabled=fs==='IM'|
 const opts=()=>{const k=$('fk').value||-1,m=$('fm').value||-1,R0=`<option value="-1">${T('随机','Random')}</option>`;$('fk').innerHTML=R0+[...Array(24).keys()].map(i=>`<option value="${i}">${keyOf(i).label}</option>`).join('');$('fm').innerHTML=R0+MET.map((m,i)=>`<option value="${i}">${m[0]}</option>`).join('');$('fk').value=k;$('fm').value=m;
  $('lv').innerHTML=[['1 入门','1 Starter'],['2 基础','2 Basic'],['3 初中组考试','3 JH audition'],['4 过渡','4 In between'],['5 高中组考试','5 HS audition']].map((x,i)=>`<option value="${i+1}">${T(...x)}</option>`).join('');$('lv').value=S.lv};
 /* fixed text: Chinese in the HTML, English here */
-const EW={'每日视奏':'Daily sight-reading','今日':'Today','随机生成':'Generate','曲目抽签':'Draw a piece','考试要求':'Audition','练习记录':'Log','难度':'Level','换一套':'New set','乐谱载入中':'Loading','谱号':'Code','节拍器':'Metronome','伴奏':'Backing','读谱':'Study','不倒数':'No countdown','15 秒':'15 s','30 秒':'30 s','60 秒':'60 s','存成图片':'Save as image','谱面':'Notes','小':'Small','中':'Medium','大':'Large','跳过':'Skip','录音打分':'Record','录音中':'Recording','打印':'Print','只看谱':'Score only','手机横过来，谱子更大，一行能放更多小节。':'Turn the phone sideways for larger notes and more bars per line.','下一首':'Next','返回':'Back','打印整套':'Print the set','这首感觉如何？':'How was it?','太难':'Too hard','刚好':'Just right','轻松':'Easy','开始视奏':'Start reading','听示范':'Hear it','停止':'Stop','随机生成一首':'Generate a piece','调（alto 记谱）':'Key (written for alto)','拍号':'Time signature','长度':'Length','随机':'Random','8 小节':'8 bars','12 小节':'12 bars','16 小节':'16 bars','32 小节（爵士）':'32 bars (jazz)','生成新谱':'Generate','用谱号打开旧谱':'Open a piece by code','打开':'Open','真实的曲子和练习曲，谱子需自备或向老师借。':'Real solos, etudes and standards. You need your own copy of the music.','All-State 考什么（2027 届公布内容）':'What All-State asks for (as posted for 2027)','管乐团 · Concert / Symphonic':'Concert and Symphonic Band','爵士 · All-State Jazz':'All-State Jazz','管乐团独奏的四年轮换':'Band solos rotate every four years','查到的历年曲目单按 A、B、C、D 四套轮换，所以 2028 届很可能轮到 Set C。每套里偶尔会换曲子，请以官网公布的为准：':'The lists found so far rotate through Sets A, B, C and D, so 2028 is likely Set C. Pieces within a set sometimes change, so check the official site:','难度 3 和 5 的爵士速度取自 2027 届初中组和高中组的 alto etude。技术和抒情练习的难度是估计值，没有逐首对照过独奏谱，建议请老师看一眼。':'Jazz tempos at levels 3 and 5 come from the 2027 junior high and high school alto etudes. Technical and lyrical levels are estimates, not checked against the solo scores, so ask a teacher to look them over.','两项都是交录音，公布的要求里没有现场视奏。视奏练的是读谱速度和稳定度，正式备考仍要以指定曲目和音阶为主。':'Both auditions are recorded, and the posted requirements include no live sight-reading. Reading practice builds speed and steadiness; the set pieces and scales still come first.'};
+const EW={'每日视奏':'Daily sight-reading','今日':'Today','随机生成':'Generate','曲目抽签':'Draw a piece','考试要求':'Audition','练习记录':'Log','难度':'Level','换一套':'New set','乐谱载入中':'Loading','谱号':'Code','节拍器':'Metronome','伴奏':'Backing','读谱':'Study','不倒数':'No countdown','15 秒':'15 s','30 秒':'30 s','60 秒':'60 s','存成图片':'Save as image','谱面':'Notes','小':'Small','中':'Medium','大':'Large','跳过':'Skip','录音打分':'Record','录音中':'Recording','示范音色改编自':'Demo sound adapted from','打印':'Print','只看谱':'Score only','手机横过来，谱子更大，一行能放更多小节。':'Turn the phone sideways for larger notes and more bars per line.','下一首':'Next','返回':'Back','打印整套':'Print the set','这首感觉如何？':'How was it?','太难':'Too hard','刚好':'Just right','轻松':'Easy','开始视奏':'Start reading','听示范':'Hear it','停止':'Stop','随机生成一首':'Generate a piece','调（alto 记谱）':'Key (written for alto)','拍号':'Time signature','长度':'Length','随机':'Random','8 小节':'8 bars','12 小节':'12 bars','16 小节':'16 bars','32 小节（爵士）':'32 bars (jazz)','生成新谱':'Generate','用谱号打开旧谱':'Open a piece by code','打开':'Open','真实的曲子和练习曲，谱子需自备或向老师借。':'Real solos, etudes and standards. You need your own copy of the music.','All-State 考什么（2027 届公布内容）':'What All-State asks for (as posted for 2027)','管乐团 · Concert / Symphonic':'Concert and Symphonic Band','爵士 · All-State Jazz':'All-State Jazz','管乐团独奏的四年轮换':'Band solos rotate every four years','查到的历年曲目单按 A、B、C、D 四套轮换，所以 2028 届很可能轮到 Set C。每套里偶尔会换曲子，请以官网公布的为准：':'The lists found so far rotate through Sets A, B, C and D, so 2028 is likely Set C. Pieces within a set sometimes change, so check the official site:','难度 3 和 5 的爵士速度取自 2027 届初中组和高中组的 alto etude。技术和抒情练习的难度是估计值，没有逐首对照过独奏谱，建议请老师看一眼。':'Jazz tempos at levels 3 and 5 come from the 2027 junior high and high school alto etudes. Technical and lyrical levels are estimates, not checked against the solo scores, so ask a teacher to look them over.','两项都是交录音，公布的要求里没有现场视奏。视奏练的是读谱速度和稳定度，正式备考仍要以指定曲目和音阶为主。':'Both auditions are recorded, and the posted requirements include no live sight-reading. Reading practice builds speed and steadiness; the set pieces and scales still come first.'};
 const EA={'页面':'Page','方向':'Focus','组别':'Division','减速':'Slower','加速':'Faster','风格':'Style','曲目类别':'Category','搜索曲名或作者':'Search title or composer','搜索曲目':'Search pieces','例如 SW3-203-7F2K':'e.g. SW3-203-7F2K','复制谱号':'Copy code'};
 const nodes=[],attrs=[];{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const z=n.data.trim();if(EW[z]&&!n.parentElement.closest('script,style'))nodes.push([n,n.data,z])}
  document.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e=>['aria-label','placeholder','title'].forEach(a=>{const z=e.getAttribute(a);if(EA[z])attrs.push([e,a,z])}))}
@@ -660,7 +674,7 @@ $('openf').onsubmit=e=>{e.preventDefault();$('cerr').textContent=openCode($('cin
 $('lv').onchange=e=>{S.lv=+e.target.value;S.adj={};save();rebuild()};
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)open(+b.dataset.i)};
 $('again').onclick=()=>{const d=today();S.salt={d,n:(S.salt.d===d?S.salt.n:0)+1};save();rebuild()};
-$('read').onclick=read;$('rec').onclick=record;$('demo').onclick=()=>play('demo');$('stop').onclick=stopAll;$('slow').onclick=()=>tempo(-4);$('fast').onclick=()=>tempo(4);
+$('read').onclick=read;$('rec').onclick=record;$('demo').onclick=async()=>{const c=P0.code;audio();if(!kit){$('demo').disabled=true;$('msg').textContent=T('正在载入萨克斯音色','Loading the saxophone sound');await Promise.race([loadKit(),new Promise(r=>setTimeout(r,12000))]);$('demo').disabled=false;$('msg').textContent='';if(P0.code!==c||run||opening)return}play('demo')};$('stop').onclick=stopAll;$('slow').onclick=()=>tempo(-4);$('fast').onclick=()=>tempo(4);
 if(window.top===window){$('print').hidden=$('printall').hidden=false;$('print').onclick=()=>printOut([P0.code]);$('printall').onclick=()=>printOut(items.filter(x=>x.c).map(x=>x.c))}
 try{$('size').value=localStorage.getItem('saxsize')??1}catch{}$('size').onchange=e=>{try{localStorage.setItem('saxsize',e.target.value)}catch{}draw()};
 $('cfg').onclick=()=>$('cfg').setAttribute('aria-expanded',$('cfg').getAttribute('aria-expanded')!=='true');
@@ -692,7 +706,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 (async()=>{try{const dl=await claude.use('downloads');if(!dl)return;$('dl').hidden=false;$('dl').onclick=()=>{const v=$('score').querySelector('svg'),w=v.clientWidth,h=v.clientHeight,c=v.cloneNode(true);c.setAttribute('width',w);c.setAttribute('height',h);c.setAttribute('xmlns','http://www.w3.org/2000/svg');
  const im=new Image;im.onload=()=>{const s=2.5,k=document.createElement('canvas');k.width=w*s;k.height=(h+50)*s;const x=k.getContext('2d');x.scale(s,s);x.fillStyle='#fff';x.fillRect(0,0,w,h+50);x.fillStyle='#101a3d';x.font='bold 20px sans-serif';x.fillText($('ttl').textContent+'   '+P0.code,16,32);x.drawImage(im,0,50,w,h);k.toBlob(b=>dl.save({filename:'sax-'+P0.code+'.png',data:b}).catch(()=>{$('msg').textContent=T('图片没有存下来，可以再试一次。','The image was not saved. You can try again.')}))};
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))}}catch{}})();
-window.__t={Ear,grade,targets,plan,record,S,get result(){return result},get bpm(){return bpm},stn,gen,toAbc,rd,mk,roll,plan,get P0(){return P0}};
+window.__t={get kit(){return kit},Ear,grade,targets,plan,record,S,get result(){return result},get bpm(){return bpm},stn,gen,toAbc,rd,mk,roll,plan,get P0(){return P0}};
 }
 </script>
 </body></html>

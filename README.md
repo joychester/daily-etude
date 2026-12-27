@@ -14,7 +14,7 @@ A one-page web app that writes new sight-reading music every day. It currently c
 - **Record and score.** Press *Record*, get a 3-2-1 count in tempo, and play. Notes turn green or red as you go, recording stops at the last bar, and a report shows the score, marked mistakes, timing, intonation and what to practice next.
 - **Phones and tablets.** While you read or listen, the score fills the screen and turns its own pages. *Score only* shows the music without playing. Landscape gives larger notes and more bars per line.
 - **Print.** One piece or the whole daily set, each piece starting on a new page, sized for US Letter.
-- **Playback.** Demo and backing sound at real alto pitch. Tempo is adjustable.
+- **Playback.** The demo uses sampled alto saxophone at real alto pitch, with slurs, accents and dynamics from the score. Backing is synthesized. Tempo is adjustable.
 - **Piece codes.** Every piece has a code such as `SW3-203-7F2K`. Entering it opens the same music again.
 - **Audition notes.** Requirements posted for 2027 and the band solos from past years.
 - **Practice log.** The last 28 days and the current streak.
@@ -32,7 +32,7 @@ The pieces are built by rules, not written by a composer. They train reading and
 
 ## Run it locally
 
-There is no build step. Open `index.html` in a browser, or serve the folder:
+There is no build step. Serve the folder. Opening `index.html` directly also works, but the demo then falls back to a synthesized tone:
 
 ```bash
 python3 -m http.server 8000
@@ -79,6 +79,8 @@ It was checked with simulated performances built from sampled alto saxophone, no
 There is no account or server. Recordings are analyzed in the browser, never uploaded, and dropped when you leave the piece. Only the scores are kept. Settings, saved pieces and the practice log stay in the browser's local storage. They do not sync between devices, and clearing browser data removes them.
 
 ## Credits
+
+The demo sound in `alto-sax.mp3` is adapted from FluidR3 GM, via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts), under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/us/). Notes were trimmed, retuned, leveled and looped.
 
 Music notation is drawn with [abcjs](https://github.com/paulrosen/abcjs). This project is not affiliated with CBDA or the California Alliance for Jazz.
 
