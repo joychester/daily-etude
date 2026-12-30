@@ -101,7 +101,7 @@ body.foc{overflow:hidden}body:not(.sel) #dtop,body:not(.dm) #demo[hidden]+#dtop{
 #rec::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:#d92b1c;margin-right:7px;vertical-align:-1px}
 #big{position:fixed;inset:0;z-index:12;display:grid;place-items:center;font-size:min(46vw,46vh);font-weight:800;color:#1c45cf;background:rgb(255 255 255/.72);pointer-events:none}
 #live{display:inline-flex;align-items:center;gap:7px;font-weight:700}#live i{width:14px;height:14px;border-radius:50%;background:#d92b1c;opacity:.25}#live i.b{opacity:1}
-#sv{cursor:pointer}#score .from,#score .from *{fill:#1c45cf!important;stroke:#1c45cf}#score .fm{fill:#1c45cf;stroke:none}
+#sv{cursor:pointer}#score .from,#score .from *{fill:#1c45cf!important;stroke:#1c45cf}#score .fm{fill:#1c45cf;stroke:none}#score .abcjs-note text{fill:#101a3c!important;stroke:none!important}
 #score .cur,#score .cur *{fill:#1c45cf!important;stroke:#1c45cf}
 #score .g-ok,#score .g-ok *{fill:#13803c!important;stroke:#13803c}
 #score .g-wrong,#score .g-wrong *,#score .g-oct,#score .g-oct *,#score .g-miss,#score .g-miss *{fill:#d92b1c!important;stroke:#d92b1c}
@@ -387,13 +387,15 @@ function draw(force){if(!P0)return;const box=$('score'),W=box.clientWidth-(box.c
  glyphs=[...box.querySelectorAll('.abcjs-note')];owner=glyph;byN={};lines=[...box.querySelectorAll('.abcjs-staff-wrapper')];lineOf=[];
  owner.forEach(([b,i],z)=>{(byN[b+'_'+i]||=[]).push(z);if(lineOf[b]===undefined)lineOf[b]=lines.indexOf(glyphs[z].closest('.abcjs-staff-wrapper'))});if(result&&result.code===P0.code)paint();mark0()}
 let result=null,from=null;
+/* a note's group can also hold a section title, so positions come from the notehead alone */
+const headOf=g=>g.querySelector('.abcjs-notehead')||g,under=g=>{const h=headOf(g).getBBox(),y=Math.max(...[...g.children].filter(e=>e.tagName==='path').map(e=>{const b=e.getBBox();return b.y+b.height}));return[h.x+h.width/2,isFinite(y)?y:h.y+h.height]};
 /* tap a note: the demo starts there; tap it again to go back to the top */
 function mark0(){glyphs.forEach(g=>g.classList.remove('from'));document.querySelectorAll('#sv .fm').forEach(e=>e.remove());$('demo').textContent=from?T('从这里听','Hear from here'):T('听示范','Hear it');$('dtop').textContent=T('从头听','Hear from start');document.body.classList.toggle('sel',!!from);if(!from)return;
  const g=(byN[from.join('_')]||[]).map(z=>glyphs[z]).filter(Boolean);g.forEach(e=>e.classList.add('from'));if(!g[0])return;
- const b=g[0].getBBox(),e=document.createElementNS('http://www.w3.org/2000/svg','path'),x=b.x+b.width/2,y=b.y+b.height+5;e.setAttribute('class','fm');e.setAttribute('d',`M${x} ${y}l6 10h-12z`);g[0].ownerSVGElement.append(e)}
+ const[x,y0]=under(g[0]),y=y0+5,e=document.createElementNS('http://www.w3.org/2000/svg','path');e.setAttribute('class','fm');e.setAttribute('d',`M${x} ${y}l6 10h-12z`);g[0].ownerSVGElement.append(e)}
 function tapNote(ev){if(!P0||!glyphs.length||mic||opening||run&&run.mode!=='demo')return;
- let best=null,bd=1e9;glyphs.forEach((g,z)=>{const b=g.getBoundingClientRect(),w=g.closest('.abcjs-staff-wrapper').getBoundingClientRect(),dx=Math.abs(b.left+b.width/2-ev.clientX),dy=Math.max(0,w.top-14-ev.clientY,ev.clientY-w.bottom-14);if(dy<=0&&dx<bd){bd=dx;best=z}});
- if(best===null||bd>34)return;let[b,i]=owner[best];
+ let best=null,bd=1e9;glyphs.forEach((g,z)=>{const b=headOf(g).getBoundingClientRect(),dx=Math.abs(b.left+b.width/2-ev.clientX),dy=Math.abs(b.top+b.height/2-ev.clientY),d=dx+dy*.3;if(dx<=34&&dy<=70&&d<bd){bd=d;best=z}});
+ if(best===null)return;let[b,i]=owner[best];
  /* a tied note sounds from where the tie begins */
  while(P0.bars[b].n[i].from){if(i)i--;else{b--;i=P0.bars[b].n.length-1}}
  const live=!!run,same=!live&&from&&from[0]===b&&from[1]===i;if(live)stopAll(true);from=same?null:[b,i];mark0();
@@ -554,7 +556,7 @@ const nameOf=m=>['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B']
 function clearRep(){if(result?.url)URL.revokeObjectURL(result.url);result=null;$('rep').hidden=true;$('rep').textContent='';glyphs.forEach(g=>g.classList.remove('g-ok','g-wrong','g-oct','g-miss','g-time','cur'));document.querySelectorAll('#sv .mk').forEach(e=>e.remove())}
 /* marks: x wrong note, 8 wrong octave, o missed, arrows early or late */
 function paint(){document.querySelectorAll('#sv .mk').forEach(e=>e.remove());if(!result.res.heard)return;result.res.R.forEach(x=>{const c=x.s==='ok'?(x.late?'time':'ok'):x.s;x.t.at.forEach(a=>{['ok','wrong','oct','miss','time'].forEach(k=>cls(a,'g-'+k,0));cls(a,'g-'+c,1)});
-  if(c==='ok')return;const g=glyphs[byN[x.t.at[0].join('_')]?.[0]];if(!g)return;const b=g.getBBox(),e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('class','mk g-'+c);e.setAttribute('x',b.x+b.width/2);e.setAttribute('y',b.y+b.height+14);e.textContent={wrong:'✕',oct:'8',miss:'○',time:x.late<0?'‹':'›'}[c];g.ownerSVGElement.append(e)})}
+  if(c==='ok')return;const g=glyphs[byN[x.t.at[0].join('_')]?.[0]];if(!g)return;const[mx,my]=under(g),e=document.createElementNS('http://www.w3.org/2000/svg','text');e.setAttribute('class','mk g-'+c);e.setAttribute('x',mx);e.setAttribute('y',my+14);e.textContent={wrong:'✕',oct:'8',miss:'○',time:x.late<0?'‹':'›'}[c];g.ownerSVGElement.append(e)})}
 function saveScore(){const x=result.res;if(!x.heard)return;(S.scores||=[]).push({d:today(),c:P0.code,b:bpm,t:x.total,p:Math.round(100*x.P),r:Math.round(100*x.RH)});S.scores=S.scores.slice(-150);save();mark(free?'free:'+free:items[cur].id,{s:x.total,b:bpm})}
 function report(){const x=result.res,e=$('rep');e.hidden=false;
  if(!x.heard){e.innerHTML=`<h3>${T('没有听清，这次不打分','Could not hear enough to score')}</h3><p>${T('请把设备放近一些（约 1 米内），关掉其他声音，再录一次。','Move the device closer (within about 1 m), turn off other sound, and record again.')}</p><audio controls src="${result.url}"></audio>`;return}
