@@ -14,6 +14,7 @@ A one-page web app that writes new sight-reading music every day. It currently c
 - **Record and score.** Press *Record*, get a 3-2-1 count in tempo, and play. Notes turn green or red as you go, recording stops at the last bar, and a report shows the score, marked mistakes, timing, intonation and what to practice next.
 - **Phones and tablets.** While you read or listen, the score fills the screen and turns its own pages. *Score only* shows the music without playing. Landscape gives larger notes and more bars per line.
 - **Print.** One piece or the whole daily set, each piece starting on a new page, sized for US Letter.
+- **Start anywhere.** Tap a note and the demo starts there. Tap another while it plays to jump, or tap the same note again to go back to the top.
 - **Playback.** The demo uses sampled alto saxophone at real alto pitch, with slurs, accents and dynamics from the score. Backing is synthesized. Tempo is adjustable.
 - **Piece codes.** Every piece has a code such as `SW3-203-7F2K`. Entering it opens the same music again.
 - **Audition notes.** Requirements posted for 2027 and the band solos from past years.
@@ -98,6 +99,7 @@ Music notation is drawn with [abcjs](https://github.com/paulrosen/abcjs). This p
 - **录音打分：** 点“录音打分”，倒数 3、2、1 后开始吹。谱上实时标出对错，吹完自动停止，给出分数、错音标记、节奏和音高情况，以及接下来该练什么。
 - **手机和平板：** 视奏和示范时曲谱全屏显示并自动翻谱。“只看谱”可以单独显示曲谱。手机横屏时谱子更大。
 - **打印：** 可以打印当前一首，或打印当天整套。
+- **从任意音开始听：** 点谱上的音，示范就从那里开始；播放时点别的音会直接跳过去。
 - **谱号：** 每首谱都有编号，输入后可以重新打开同一首。
 - **考试要求：** 2027 届公布的内容，以及往年的管乐团独奏曲。
 

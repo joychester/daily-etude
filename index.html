@@ -101,6 +101,7 @@ body.foc{overflow:hidden}
 #rec::before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:#d92b1c;margin-right:7px;vertical-align:-1px}
 #big{position:fixed;inset:0;z-index:12;display:grid;place-items:center;font-size:min(46vw,46vh);font-weight:800;color:#1c45cf;background:rgb(255 255 255/.72);pointer-events:none}
 #live{display:inline-flex;align-items:center;gap:7px;font-weight:700}#live i{width:14px;height:14px;border-radius:50%;background:#d92b1c;opacity:.25}#live i.b{opacity:1}
+#sv{cursor:pointer}#score .from,#score .from *{fill:#1c45cf!important;stroke:#1c45cf}#score .fm{fill:#1c45cf;stroke:none}
 #score .cur,#score .cur *{fill:#1c45cf!important;stroke:#1c45cf}
 #score .g-ok,#score .g-ok *{fill:#13803c!important;stroke:#13803c}
 #score .g-wrong,#score .g-wrong *,#score .g-oct,#score .g-oct *,#score .g-miss,#score .g-miss *{fill:#d92b1c!important;stroke:#d92b1c}
@@ -382,10 +383,22 @@ function draw(force){if(!P0)return;const box=$('score'),W=box.clientWidth-(box.c
  const sc=(W<520?.8:innerHeight<500?.95:1.12)*[.82,1,1.2][+$('size').value],per=force||perOf(P0,W/sc),room=W/sc;
  const{abc,glyph}=toAbc(P0,per);
  if(!window.ABCJS){box.textContent=T('乐谱组件没有载入，请检查网络后刷新。','The notation library did not load. Check your connection and refresh.');return}
- ABCJS.renderAbc('sv',abc,{add_classes:true,scale:sc,staffwidth:W-16,paddingleft:8,paddingright:8,paddingtop:8,paddingbottom:4,stretchlast:.6,format:FONT});const small=fit($('sv'),W,sc);if(small<.8&&per>1&&+$('size').value)return draw(per===4?2:1);
+ ABCJS.renderAbc('sv',abc,{add_classes:true,selectTypes:false,scale:sc,staffwidth:W-16,paddingleft:8,paddingright:8,paddingtop:8,paddingbottom:4,stretchlast:.6,format:FONT});const small=fit($('sv'),W,sc);if(small<.8&&per>1&&+$('size').value)return draw(per===4?2:1);
  glyphs=[...box.querySelectorAll('.abcjs-note')];owner=glyph;byN={};lines=[...box.querySelectorAll('.abcjs-staff-wrapper')];lineOf=[];
- owner.forEach(([b,i],z)=>{(byN[b+'_'+i]||=[]).push(z);if(lineOf[b]===undefined)lineOf[b]=lines.indexOf(glyphs[z].closest('.abcjs-staff-wrapper'))});if(result&&result.code===P0.code)paint()}
-let result=null;
+ owner.forEach(([b,i],z)=>{(byN[b+'_'+i]||=[]).push(z);if(lineOf[b]===undefined)lineOf[b]=lines.indexOf(glyphs[z].closest('.abcjs-staff-wrapper'))});if(result&&result.code===P0.code)paint();mark0()}
+let result=null,from=null;
+/* tap a note: the demo starts there; tap it again to go back to the top */
+function mark0(){glyphs.forEach(g=>g.classList.remove('from'));document.querySelectorAll('#sv .fm').forEach(e=>e.remove());$('demo').textContent=from?T('从这里听','Hear from here'):T('听示范','Hear it');if(!from)return;
+ const g=(byN[from.join('_')]||[]).map(z=>glyphs[z]).filter(Boolean);g.forEach(e=>e.classList.add('from'));if(!g[0])return;
+ const b=g[0].getBBox(),e=document.createElementNS('http://www.w3.org/2000/svg','path'),x=b.x+b.width/2,y=b.y+b.height+5;e.setAttribute('class','fm');e.setAttribute('d',`M${x} ${y}l6 10h-12z`);g[0].ownerSVGElement.append(e)}
+function tapNote(ev){if(!P0||!glyphs.length||mic||opening||run&&run.mode!=='demo')return;
+ let best=null,bd=1e9;glyphs.forEach((g,z)=>{const b=g.getBoundingClientRect(),w=g.closest('.abcjs-staff-wrapper').getBoundingClientRect(),dx=Math.abs(b.left+b.width/2-ev.clientX),dy=Math.max(0,w.top-14-ev.clientY,ev.clientY-w.bottom-14);if(dy<=0&&dx<bd){bd=dx;best=z}});
+ if(best===null||bd>34)return;let[b,i]=owner[best];
+ /* a tied note sounds from where the tie begins */
+ while(P0.bars[b].n[i].from){if(i)i--;else{b--;i=P0.bars[b].n.length-1}}
+ const live=!!run,same=!live&&from&&from[0]===b&&from[1]===i;if(live)stopAll(true);from=same?null:[b,i];mark0();
+ if(live)return play('demo');
+ $('msg').textContent=from?T(`示范从第 ${b+1} 小节的 ${noteName({w:P0.bars[b].n[i].m,L:P0.bars[b].n[i].L})} 开始。再点一次这个音，就回到开头。`,`The demo starts at ${noteName({w:P0.bars[b].n[i].m,L:P0.bars[b].n[i].L})} in bar ${b+1}. Tap the note again to go back to the top.`):T('示范从头开始。','The demo starts at the top.')}
 let byN={},lines=[],lineOf=[];
 /* turn the page when the bar being played reaches the last line that is fully visible */
 function follow(b){const l=lineOf[b];if(!(l>=0))return;const box=$('score'),B=box.getBoundingClientRect(),y=i=>lines[i].getBoundingClientRect(),nx=lines[l+1]?y(l+1):null,c=y(l);
@@ -445,7 +458,8 @@ function plan(p,bpm,opt){/* events in seconds from downbeat 0 */
 function stopAll(stay){if(mic)endMic();$('live').hidden=true;$('big').hidden=true;if(stay!==true){focus(false);document.body.classList.remove('busy')}if(!run)return;clearInterval(run.iv);cancelAnimationFrame(run.raf);if(master)try{master.disconnect()}catch{}run=null;glyphs.forEach(g=>g.classList.remove('on','cur'));$('stop').hidden=true;$('read').hidden=$('demo').hidden=$('rec').hidden=false;$('msg').textContent=''}
 function play(mode){
  clearRep();audio();focus(true);document.body.classList.add('busy');const im=P0.o.st==='IM',opt={met:$('met').checked,bk:P0.jazz&&$('bk').checked,mel:mode==='demo',loops:im&&mode!=='demo'?3:1},pl=plan(P0,bpm,opt);
- run={t0:AC.currentTime+.15,...pl,i:0};$('stop').hidden=false;$('read').hidden=$('demo').hidden=$('rec').hidden=true;$('rate').hidden=true;$('msg').textContent=T('预备拍','Count-in');
+ if(mode==='demo'&&from){const h=pl.H.find(x=>x[2]===from[0]&&x[3]===from[1]);if(h){const t=h[0];pl.E=pl.E.filter(e=>e[0]>=t-1e-4);pl.H=pl.H.filter(x=>x[0]>=t-1e-4);pl.B=pl.B.filter(x=>x[1]>=from[0]);pl.t=t}}
+ run={t0:AC.currentTime+.15-(pl.t||0),...pl,i:0,mode};$('stop').hidden=false;$('read').hidden=$('demo').hidden=$('rec').hidden=true;$('rate').hidden=true;$('msg').textContent=T('预备拍','Count-in');
  const feed=()=>{const now=AC.currentTime-run.t0;while(run.i<run.E.length&&run.E[run.i][0]<now+.35)run.E[run.i++][1]();
   if(now>run.end+.25){const rate=mode==='read';stopAll(rate);if(rate){$('rate').hidden=false;$('read').hidden=$('demo').hidden=$('rec').hidden=true}}};
  run.iv=setInterval(feed,60);feed();if(!run)return;let last='';
@@ -623,8 +637,8 @@ const TIPS={CT:['先找十六分音符最密的一小节，用手指默按一遍
 const RULES=[['只用和弦音','chord tones only'],['每句从反拍开始','start every phrase on an off-beat'],['每两小节必须停一次','rest once in every two bars'],['第一个 chorus 不超过 20 个音','no more than 20 notes in the first chorus'],['一个动机发展到底','develop a single motif throughout']];
 function words(){if(!P0)return;const o=P0.o;$('sub').textContent=P0.sub||T(`${stn(o.st)}，难度 ${o.st==='IM'?(o.lv===1?'JH':'HS'):o.lv}，${P0.bars.length} 小节，concert ${concert(P0.k)}`,`${stn(o.st)}, level ${o.st==='IM'?(o.lv===1?'JH':'HS'):o.lv}, ${P0.bars.length} bars, concert ${concert(P0.k)}`);
  const r=rngOf(o.code+today()),was=P0.k.n==='Eb'||P0.k.n==='B'&&o.lv===2,ru=pick(r,RULES),v=o.lv===2?120:100;
- $('tip').textContent=o.st==='SC'?(o.m===1?T(`半音阶按爵士要求吹八分音符、连奏，速度 ${v} 以上。`,`Play the chromatic the jazz way: slurred eighths at ${v} or faster.`):T('节奏和连断照 CBDA 2027 音阶谱的格式，官方速度 96。','Rhythm and slurs follow the CBDA 2027 scale sheet, marked 96.'))+(was?T(' 这一组在 2027 届考过。',' This group was on the 2027 audition.'):''):T(...TIPS[o.st])+(o.st==='IM'?T(` 今天的规则：${ru[0]}。`,` Today’s rule: ${ru[1]}.`):'')}
-function show(code){stopAll();$('rate').hidden=true;$('read').hidden=$('demo').hidden=$('rec').hidden=false;clearRep();P0=gen(code);if(!P0)return;const o=P0.o;
+ $('tip').textContent=T('点谱上任意一个音，示范就从那里开始。','Tap any note to start the demo there. ')+(o.st==='SC'?(o.m===1?T(`半音阶按爵士要求吹八分音符、连奏，速度 ${v} 以上。`,`Play the chromatic the jazz way: slurred eighths at ${v} or faster.`):T('节奏和连断照 CBDA 2027 音阶谱的格式，官方速度 96。','Rhythm and slurs follow the CBDA 2027 scale sheet, marked 96.'))+(was?T(' 这一组在 2027 届考过。',' This group was on the 2027 audition.'):''):T(...TIPS[o.st])+(o.st==='IM'?T(` 今天的规则：${ru[0]}。`,` Today’s rule: ${ru[1]}.`):''))}
+function show(code){stopAll();$('rate').hidden=true;$('read').hidden=$('demo').hidden=$('rec').hidden=false;clearRep();from=null;P0=gen(code);if(!P0)return;const o=P0.o;
  $('ttl').textContent=o.st==='SC'?P0.title:`${P0.title} in ${P0.k.label}`;$('code').textContent=o.code;words();
  bpm=P0.q;const u=P0.bars[0].unit;$('bpmv').dataset.u=u===18?'♩.':u===6?'♪':'♩';tempo(0);$('bkl').hidden=!P0.jazz;star();draw();hot()}
 function tempo(d){stopAll();bpm=Math.max(40,Math.min(260,bpm+d));$('bpmv').textContent=`${$('bpmv').dataset.u}=${bpm}`}
@@ -667,14 +681,14 @@ const nodes=[],attrs=[];{const w=document.createTreeWalker(document.body,NodeFil
  document.querySelectorAll('[aria-label],[placeholder],[title]').forEach(e=>['aria-label','placeholder','title'].forEach(a=>{const z=e.getAttribute(a);if(EA[z])attrs.push([e,a,z])}))}
 function speak(){document.documentElement.lang=T('zh-CN','en');nodes.forEach(([n,raw,z])=>{if(n.parentElement?.id!=='ttl')n.data=T(raw,raw.replace(z,EW[z]))});attrs.forEach(([e,a,z])=>e.setAttribute(a,T(z,EA[z])));
  const d=new Date;$('date').textContent=T(`${d.getMonth()+1} 月 ${d.getDate()} 日，星期${'日一二三四五六'[d.getDay()]}，Alto Saxophone`,d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+', alto saxophone');opts();segs.forEach(f=>f())}
-seg('lang',()=>[['zh','中文'],['en','English']],()=>lang,v=>{lang=v;try{localStorage.setItem('saxlang',v)}catch{}stopAll();$('msg').textContent='';speak();list();card();lib();cal();exam();favs();if(P0){words();star()}if(result)report()});
+seg('lang',()=>[['zh','中文'],['en','English']],()=>lang,v=>{lang=v;try{localStorage.setItem('saxlang',v)}catch{}stopAll();$('msg').textContent='';speak();list();card();lib();cal();exam();favs();if(P0){words();star();mark0()}if(result)report()});
 speak();
 $('gen').onclick=()=>{let k=+$('fk').value,g=S.grp==='hs'?2:1;openCode(fs==='SC'?mk('SC',g,k<0?Math.floor(Math.random()*12):k%12,S.focus==='jazz'?1:0,0,'0000'):fs==='IM'?mk('IM',g,k<0?pick(Math.random,[0,1,2,3,10,11]):k%12,0,0,newSeed()):roll(fs,S.lv,k,+$('fm').value,+$('fb').value))};
 $('openf').onsubmit=e=>{e.preventDefault();$('cerr').textContent=openCode($('cin').value)?'':T('谱号不对，格式像 SW3-203-7F2K','That code isn’t valid. It should look like SW3-203-7F2K')};
 $('lv').onchange=e=>{S.lv=+e.target.value;S.adj={};save();rebuild()};
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)open(+b.dataset.i)};
 $('again').onclick=()=>{const d=today();S.salt={d,n:(S.salt.d===d?S.salt.n:0)+1};save();rebuild()};
-$('read').onclick=read;$('rec').onclick=record;$('demo').onclick=async()=>{const c=P0.code;audio();if(!kit){$('demo').disabled=true;$('msg').textContent=T('正在载入萨克斯音色','Loading the saxophone sound');await Promise.race([loadKit(),new Promise(r=>setTimeout(r,12000))]);$('demo').disabled=false;$('msg').textContent='';if(P0.code!==c||run||opening)return}play('demo')};$('stop').onclick=stopAll;$('slow').onclick=()=>tempo(-4);$('fast').onclick=()=>tempo(4);
+$('sv').addEventListener('click',tapNote);$('read').onclick=read;$('rec').onclick=record;$('demo').onclick=async()=>{const c=P0.code;audio();if(!kit){$('demo').disabled=true;$('msg').textContent=T('正在载入萨克斯音色','Loading the saxophone sound');await Promise.race([loadKit(),new Promise(r=>setTimeout(r,12000))]);$('demo').disabled=false;$('msg').textContent='';if(P0.code!==c||run||opening)return}play('demo')};$('stop').onclick=stopAll;$('slow').onclick=()=>tempo(-4);$('fast').onclick=()=>tempo(4);
 if(window.top===window){$('print').hidden=$('printall').hidden=false;$('print').onclick=()=>printOut([P0.code]);$('printall').onclick=()=>printOut(items.filter(x=>x.c).map(x=>x.c))}
 try{$('size').value=localStorage.getItem('saxsize')??1}catch{}$('size').onchange=e=>{try{localStorage.setItem('saxsize',e.target.value)}catch{}draw()};
 $('cfg').onclick=()=>$('cfg').setAttribute('aria-expanded',$('cfg').getAttribute('aria-expanded')!=='true');
@@ -706,7 +720,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 (async()=>{try{const dl=await claude.use('downloads');if(!dl)return;$('dl').hidden=false;$('dl').onclick=()=>{const v=$('score').querySelector('svg'),w=v.clientWidth,h=v.clientHeight,c=v.cloneNode(true);c.setAttribute('width',w);c.setAttribute('height',h);c.setAttribute('xmlns','http://www.w3.org/2000/svg');
  const im=new Image;im.onload=()=>{const s=2.5,k=document.createElement('canvas');k.width=w*s;k.height=(h+50)*s;const x=k.getContext('2d');x.scale(s,s);x.fillStyle='#fff';x.fillRect(0,0,w,h+50);x.fillStyle='#101a3d';x.font='bold 20px sans-serif';x.fillText($('ttl').textContent+'   '+P0.code,16,32);x.drawImage(im,0,50,w,h);k.toBlob(b=>dl.save({filename:'sax-'+P0.code+'.png',data:b}).catch(()=>{$('msg').textContent=T('图片没有存下来，可以再试一次。','The image was not saved. You can try again.')}))};
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(c))}}catch{}})();
-window.__t={get kit(){return kit},Ear,grade,targets,plan,record,S,get result(){return result},get bpm(){return bpm},stn,gen,toAbc,rd,mk,roll,plan,get P0(){return P0}};
+window.__t={get from(){return from},get run(){return run},get kit(){return kit},Ear,grade,targets,plan,record,S,get result(){return result},get bpm(){return bpm},stn,gen,toAbc,rd,mk,roll,plan,get P0(){return P0}};
 }
 </script>
 </body></html>
