@@ -160,7 +160,7 @@ body.foc{overflow:hidden}
 #draw{background:var(--brass);color:var(--night);padding:26px;border-radius:4px;display:grid;gap:10px;align-content:start}
 #draw h3{font-size:clamp(26px,3.6vw,40px)}#draw button{border-color:var(--night)}#draw button.k{background:var(--night);color:#fff}
 #lib{list-style:none;margin:12px 0 0;padding:0;max-height:430px;overflow:auto;border-block:1px solid var(--line)}
-#lib li{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 6px;border-bottom:1px solid var(--line)}#lib small{color:var(--soft);font-size:14px}
+#lib li{border-bottom:1px solid var(--line)}#lib button{all:unset;box-sizing:border-box;cursor:pointer;touch-action:manipulation;width:100%;min-height:44px;display:grid;grid-template-columns:1fr auto;gap:0 12px;padding:8px 6px}#lib button:hover{background:var(--deep)}#lib button:focus-visible{outline:3px solid var(--brass);outline-offset:-3px}#lib [aria-pressed=true],#lib [aria-pressed=true]:hover{background:#fff;color:var(--night)}#lib [aria-pressed=true] small{color:#43507d}#lib p{padding:8px 6px}#draw .lk{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--night);border-radius:6px;font-weight:700;text-decoration:none}::placeholder{color:var(--soft);opacity:1}#lib small{color:var(--soft);font-size:14px}
 @media(max-width:760px){#pieces .in{grid-template-columns:minmax(0,1fr)}}
 </style>
 <section class="band b" id="pieces"><div class="in">
@@ -642,17 +642,17 @@ function show(code){stopAll();$('rate').hidden=true;$('read').hidden=$('demo').h
  $('ttl').textContent=o.st==='SC'?P0.title:`${P0.title} in ${P0.k.label}`;$('code').textContent=o.code;words();
  bpm=P0.q;const u=P0.bars[0].unit;$('bpmv').dataset.u=u===18?'♩.':u===6?'♪':'♩';tempo(0);$('bkl').hidden=!P0.jazz;star();draw();hot()}
 function tempo(d){stopAll();bpm=Math.max(40,Math.min(260,bpm+d));$('bpmv').textContent=`${$('bpmv').dataset.u}=${bpm}`}
-function open(i){cur=i;free=null;const x=items[i];if(x.rep){rep=x.rep;card(true);list();$('pieces').scrollIntoView({behavior:'smooth'});return}show(x.c);list()}
+function open(i){cur=i;free=null;const x=items[i];if(x.rep){rep=x.rep;card(true);lib();list();$('pieces').scrollIntoView({behavior:'smooth'});return}show(x.c);list()}
 function openCode(c){const o=rd(c);if(!o)return false;free=o.code;show(o.code);list();$('sheet').scrollIntoView({behavior:'smooth',block:'start'});return true}
 function mark(id,extra){const d=today(),x=days[d]||={date:d,done:[]};x.done=[...x.done.filter(y=>y.id!==id),{id,...extra}];save(d);list();cal()}
 /* ---------- favourites, pieces, log ---------- */
 function star(){const f=S.favs.includes(P0.code);$('star').textContent=f?T('已收藏','Saved'):T('收藏','Save');$('star').setAttribute('aria-pressed',f);$('star').style.color='#101a3d'}
 function favs(){$('favs').innerHTML=S.favs.length?T('收藏：','Saved: ')+S.favs.map(c=>{const o=rd(c);return o?`<button data-c="${o.code}">${stn(o.st)} ${keyOf(o.k).label} <small>${o.code}</small></button>`:''}).join(''):T('收藏过的谱会列在这里，点一下就能重新打开。','Pieces you save are listed here. Tap one to open it again.')}
 function card(day){const id=items[items.length-1]?.id,isDay=id==='rep:'+rep.t,ok=doneSet().has('rep:'+rep.t);
- const w=repText(rep);$('draw').innerHTML=`<p>${isDay?T('今天的曲目','Today’s piece'):T('刚抽到','Just drawn')}</p><h3>${esc(rep.t)}</h3><p><b>${esc(rep.by)}</b></p><p>${esc(w.n)}</p><p>${T('练法：','How to practice: ')}${esc(w.how)}</p><div class="row"><button class="k" id="redraw">${T('再抽一首','Draw another')}</button><button id="rdone">${ok?T('已练完','Done'):T('练完了','Mark as done')}</button></div>`;
- $('redraw').onclick=()=>{rep=draw1(Math.random,lf);card()};$('rdone').onclick=()=>{mark('rep:'+rep.t,{});card()}}
+ const w=repText(rep);$('draw').innerHTML=`<p>${isDay?T('今天的曲目','Today’s piece'):(rep.picked?T('选中的曲目','Selected piece'):T('刚抽到','Just drawn'))}</p><h3>${esc(rep.t)}</h3><p><b>${esc(rep.by)}</b></p><p>${esc(w.n)}</p><p>${T('练法：','How to practice: ')}${esc(w.how)}</p><div class="row"><a class="lk" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(rep.t+' '+rep.by+(LIB.find(l=>l[1]===rep.t&&l[2]===rep.by)?.[0]==='j'?' jazz':' alto saxophone'))}">${T('找录音听','Find recordings')}</a><button class="k" id="redraw">${T('再抽一首','Draw another')}</button><button id="rdone">${ok?T('已练完','Done'):T('练完了','Mark as done')}</button></div>`;
+ $('redraw').onclick=()=>{rep=draw1(Math.random,lf);card();lib()};$('rdone').onclick=()=>{mark('rep:'+rep.t,{});card()}}
 let lf='all';
-function lib(){const q=$('q').value.trim().toLowerCase();$('lib').innerHTML=LIB.filter(x=>(lf==='all'||x[0]===lf||lf==='c'&&x[0]==='e')&&(x[1]+x[2]).toLowerCase().includes(q)).map(x=>`<li><b>${esc(x[1])}</b><span>${esc(x[2])}</span><small>${esc(x[3]==='#F'?T('每次随机抽一个编号，单数慢、双数快','A random number each time; odd is slow, even is fast'):T(x[3],x[4]))}</small></li>`).join('')||`<li>${T('没有找到，换个关键词试试。','Nothing found. Try another word.')}</li>`}
+function lib(){const q=$('q').value.trim().toLowerCase();$('lib').innerHTML=LIB.filter(x=>(lf==='all'||x[0]===lf||lf==='c'&&x[0]==='e')&&(x[1]+x[2]).toLowerCase().includes(q)).map(x=>`<li><button data-k="${LIB.indexOf(x)}" aria-pressed="${rep&&x[1]===rep.t&&x[2]===rep.by}"><b>${esc(x[1])}</b><span>${esc(x[2])}</span><small>${esc(x[3]==='#F'?T('每次随机抽一个编号，单数慢、双数快','A random number each time; odd is slow, even is fast'):T(x[3],x[4]))}</small></button></li>`).join('')||`<li>${T('没有找到，换个关键词试试。','Nothing found. Try another word.')}</li>`}
 function hist(){const a=(S.scores||[]).slice(-20);$('hist').hidden=$('hsum').hidden=!a.length;if(!a.length)return;$('hist').innerHTML=a.map(x=>`<div style="height:${Math.max(20,+x.t||0)}%" title="${esc(x.d)} ${esc(x.c)}">${+x.t||0}</div>`).join('');const l=a.slice(-5),av=k=>Math.round(l.reduce((q,x)=>q+(+x[k]||0),0)/l.length);$('hsum').textContent=T(`录音成绩，最近 ${a.length} 次。近 ${l.length} 次平均 ${av('t')}：音 ${av('p')}，节奏 ${av('r')}。`,`Recording scores, last ${a.length}. Average of the latest ${l.length}: ${av('t')} (notes ${av('p')}, rhythm ${av('r')}).`)}
 function cal(){hist();let h='',n=0,streak=0,on=true;const now=new Date;for(let i=27;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),c=days[iso(d)]?.done?.length||0;n+=c;h+=`<span class="${c>=5?'f':c?'p':''}" title="${iso(d)}: ${c}">${d.getDate()}</span>`}
  for(let i=0;on&&i<999;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i),c=days[iso(d)]?.done?.length||0;if(c)streak++;else if(i)on=false}
@@ -666,7 +666,7 @@ const ROT={hs:[['2019 · B','Glazunov, Concerto'],['2020 · C','Heiden, Sonata']
 const exam=()=>['ex1','ex2'].forEach((e,i)=>$(e).innerHTML=EX[S.grp][i].map(([a,a2,b,b2])=>`<div><dt>${T(a,a2)}</dt><dd>${T(b,b2)}</dd></div>`).join(''))||($('rot').innerHTML=ROT[S.grp].map(([y,w])=>`<div><dt>${y}</dt><dd>${w}</dd></div>`).join('')+`<div class="nx"><dt>2028 · ${T('推算 C','likely C')}</dt><dd>${S.grp==='hs'?'Heiden, Sonata':'Ostransky, Canzonetta and Giga'} ${T('（待官方公布）','(not yet announced)')}</dd></div>`);
 /* ---------- wiring ---------- */
 const segs=[];const seg=(id,opts,get,set)=>{const f=()=>{$(id).innerHTML=opts().map(([v,t])=>`<button data-v="${v}" aria-pressed="${get()===v}">${t}</button>`).join('')};$(id).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);f()}};f();segs.push(f);return f};
-const rebuild=()=>{build();list();rep=items[items.length-1].rep;card();open(0);exam()};
+const rebuild=()=>{build();list();rep=items[items.length-1].rep;card();lib();open(0);exam()};
 const segF=seg('focus',()=>[['both',T('两项都练','Both')],['band',T('管乐团','Band')],['jazz',T('爵士','Jazz')]],()=>S.focus,v=>{S.focus=v;save();rebuild()});
 const segG=seg('grp',()=>[['jh',T('初中 7–8','Grades 7–8')],['hs',T('高中 9–12','Grades 9–12')]],()=>S.grp,v=>{S.grp=v;save();rebuild()});
 seg('lf',()=>[['all',T('全部','All')],['c',T('古典与练习曲','Classical and etudes')],['j',T('爵士标准曲','Jazz standards')]],()=>lf,v=>{lf=v;lib()});
@@ -705,6 +705,7 @@ $('star').onclick=()=>{const c=P0.code,i=S.favs.indexOf(c);i<0?S.favs.unshift(c)
 $('favs').onclick=e=>{const b=e.target.closest('button');if(b)openCode(b.dataset.c)};
 $('code').onclick=async()=>{try{await navigator.clipboard.writeText(P0.code);$('msg').textContent=T('谱号已复制。在这个页面输入就能打开同一首。','Code copied. Enter it on this page to open the same piece.')}catch{$('msg').textContent=T('复制没有成功，谱号是 ','Could not copy. The code is ')+P0.code}};
 $('q').oninput=lib;
+$('lib').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k,x=LIB[k],day=items[items.length-1]?.rep;rep=day&&day.t===x[1]&&day.by===x[2]?day:{t:x[1],by:x[2],f:1+Math.floor(Math.random()*48),h:Math.floor(Math.random()*HOW[x[0]].length),picked:1};$('lib').querySelectorAll('[aria-pressed=true]').forEach(y=>y.setAttribute('aria-pressed',false));b.setAttribute('aria-pressed',true);card();const c=$('draw').getBoundingClientRect();if(c.top<0||c.top>innerHeight*.7)$('pieces').scrollIntoView({behavior:'smooth'})};
 const hot=()=>window.claude?.hot?.snapshot?.(()=>({free,cur}));
 const ro=new ResizeObserver(()=>{const w=$('score').clientWidth;if(Math.abs(w-W)>12){W=w;draw()}});
 let shown=today();document.addEventListener('visibilitychange',()=>{if(document.hidden&&mic)stopAll();if(!document.hidden&&shown!==today()&&!run){shown=today();rebuild();cal()}});
